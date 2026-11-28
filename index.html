@@ -38,28 +38,40 @@
       'use strict';
 
       // ==========================================
-      // 1. YOUTUBE PLAYABLES SDK INTEGRATION
+      // 1. DUAL-MODE PLAYABLES + WEB SDK INTEGRATION
       // ==========================================
-      const inPlayablesEnv = typeof ytgame !== 'undefined' && ytgame.IN_PLAYABLES_ENV;
+      const inPlayablesEnv = Boolean(
+        typeof ytgame !== 'undefined' &&
+        ytgame.IN_PLAYABLES_ENV === true &&
+        window.parent !== window
+      );
       let isPaused = false;
       let audioEnabled = true;
       let bestScore = 0;
       let gamesPlayedSinceAd = 0;
       let cloudSaveLoaded = false;
 
+      // Load local high score immediately so itch.io & web work offline/standalone
+      try {
+        const localSaved = parseInt(localStorage.getItem('juicy_drop_best_v1') || '0', 10);
+        if (localSaved > 0) bestScore = localSaved;
+      } catch (e) {}
+
       if (inPlayablesEnv) {
-        audioEnabled = ytgame.system.isAudioEnabled();
-        ytgame.system.onAudioEnabledChange((enabled) => {
-          audioEnabled = enabled;
-          if (!audioEnabled) stopAllSounds();
-        });
-        ytgame.system.onPause(() => {
-          isPaused = true;
-        });
-        ytgame.system.onResume(() => {
-          isPaused = false;
-          lastTime = performance.now();
-        });
+        try {
+          audioEnabled = ytgame.system.isAudioEnabled();
+          ytgame.system.onAudioEnabledChange((enabled) => {
+            audioEnabled = enabled;
+            if (!audioEnabled) stopAllSounds();
+          });
+          ytgame.system.onPause(() => {
+            isPaused = true;
+          });
+          ytgame.system.onResume(() => {
+            isPaused = false;
+            lastTime = performance.now();
+          });
+        } catch (e) {}
       }
 
       async function loadCloudProgress() {
@@ -73,6 +85,9 @@
             const parsed = JSON.parse(raw);
             if (typeof parsed.bestScore === 'number' && parsed.bestScore > bestScore) {
               bestScore = Math.floor(parsed.bestScore);
+              try {
+                localStorage.setItem('juicy_drop_best_v1', String(bestScore));
+              } catch (e) {}
             }
           }
         } catch (e) {
@@ -85,9 +100,14 @@
       }
 
       async function saveCloudProgress() {
+        const cleanBest = Math.floor(bestScore);
+        try {
+          localStorage.setItem('juicy_drop_best_v1', String(cleanBest));
+        } catch (e) {}
+
         if (!inPlayablesEnv || !cloudSaveLoaded) return;
         try {
-          const payload = JSON.stringify({ bestScore: Math.floor(bestScore) });
+          const payload = JSON.stringify({ bestScore: cleanBest });
           await ytgame.game.saveData(payload);
         } catch (e) {
           // Silently handle transient save errors
@@ -687,7 +707,11 @@
 
       function drawRoundRect(x, y, w, h, r) {
         ctx.beginPath();
-        ctx.roundRect(x, y, w, h, r);
+        if (ctx.roundRect) {
+          ctx.roundRect(x, y, w, h, r);
+        } else {
+          ctx.rect(x, y, w, h);
+        }
       }
 
       function render() {
@@ -854,7 +878,7 @@
             ctx.fill();
             ctx.font = '800 16px Segoe UI, sans-serif';
             ctx.fillStyle = '#ffffff';
-            ctx.fillText('CLEAR TOP (WATCH AD)', width * 0.5, reviveBtnRect.y + 32);
+            ctx.fillText(inPlayablesEnv ? 'CLEAR TOP (WATCH AD)' : 'CLEAR TOP (FREE)', width * 0.5, reviveBtnRect.y + 32);
             nextY += 68;
           }
 
@@ -892,24 +916,23 @@
         if (!firstFrameSent) {
           firstFrameSent = true;
           if (inPlayablesEnv) {
-            ytgame.game.firstFrameReady();
+            try { ytgame.game.firstFrameReady(); } catch (e) {}
           }
         }
 
         if (!gameReadySent) {
           gameReadySent = true;
           if (inPlayablesEnv) {
-            ytgame.game.gameReady();
+            try { ytgame.game.gameReady(); } catch (e) {}
           }
         }
 
         requestAnimationFrame(loop);
       }
 
-      loadCloudProgress().then(() => {
-        lastTime = performance.now();
-        requestAnimationFrame(loop);
-      });
+      // Start render loop immediately; load cloud high score in background
+      requestAnimationFrame(loop);
+      loadCloudProgress();
     })();
   </script>
 </body>
