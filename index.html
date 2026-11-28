@@ -98,8 +98,8 @@
         const cleanScore = Math.floor(scoreVal);
         if (cleanScore > bestScore) {
           bestScore = cleanScore;
-          await saveCloudProgress();
         }
+        await saveCloudProgress();
         if (inPlayablesEnv && cleanScore > 0) {
           try {
             await ytgame.engagement.sendScore({ value: cleanScore });
