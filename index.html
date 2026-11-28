@@ -1,0 +1,916 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>JUICY DROP</title>
+  <!-- YouTube Playables SDK MUST load before any game code -->
+  <script src="https://www.youtube.com/game_api/v1" nonce="juicydrop"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #1a1025;
+      font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      touch-action: none;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="gameCanvas"></canvas>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ==========================================
+      // 1. YOUTUBE PLAYABLES SDK INTEGRATION
+      // ==========================================
+      const inPlayablesEnv = typeof ytgame !== 'undefined' && ytgame.IN_PLAYABLES_ENV;
+      let isPaused = false;
+      let audioEnabled = true;
+      let bestScore = 0;
+      let gamesPlayedSinceAd = 0;
+      let cloudSaveLoaded = false;
+
+      if (inPlayablesEnv) {
+        audioEnabled = ytgame.system.isAudioEnabled();
+        ytgame.system.onAudioEnabledChange((enabled) => {
+          audioEnabled = enabled;
+          if (!audioEnabled) stopAllSounds();
+        });
+        ytgame.system.onPause(() => {
+          isPaused = true;
+        });
+        ytgame.system.onResume(() => {
+          isPaused = false;
+          lastTime = performance.now();
+        });
+      }
+
+      async function loadCloudProgress() {
+        if (!inPlayablesEnv) {
+          cloudSaveLoaded = true;
+          return;
+        }
+        try {
+          const raw = await ytgame.game.loadData();
+          if (raw && raw.trim().length > 0) {
+            const parsed = JSON.parse(raw);
+            if (typeof parsed.bestScore === 'number' && parsed.bestScore > bestScore) {
+              bestScore = Math.floor(parsed.bestScore);
+            }
+          }
+        } catch (e) {
+          if (ytgame.health && ytgame.health.logWarning) {
+            ytgame.health.logWarning();
+          }
+        } finally {
+          cloudSaveLoaded = true;
+        }
+      }
+
+      async function saveCloudProgress() {
+        if (!inPlayablesEnv || !cloudSaveLoaded) return;
+        try {
+          const payload = JSON.stringify({ bestScore: Math.floor(bestScore) });
+          await ytgame.game.saveData(payload);
+        } catch (e) {
+          // Silently handle transient save errors
+        }
+      }
+
+      async function submitScoreToYT(scoreVal) {
+        const cleanScore = Math.floor(scoreVal);
+        if (cleanScore > bestScore) {
+          bestScore = cleanScore;
+          await saveCloudProgress();
+        }
+        if (inPlayablesEnv && cleanScore > 0) {
+          try {
+            await ytgame.engagement.sendScore({ value: cleanScore });
+          } catch (e) {
+            // Ignore score submission rejection if offline
+          }
+        }
+      }
+
+      async function triggerInterstitialIfReady() {
+        gamesPlayedSinceAd++;
+        if (inPlayablesEnv && gamesPlayedSinceAd >= 3) {
+          gamesPlayedSinceAd = 0;
+          try {
+            await ytgame.ads.requestInterstitialAd();
+          } catch (e) {
+            // Continue smoothly if no ad fill
+          }
+        }
+      }
+
+      async function triggerRewardedClear(onRewardEarned) {
+        if (!inPlayablesEnv) {
+          onRewardEarned();
+          return;
+        }
+        try {
+          const result = await ytgame.ads.requestRewardedAd('clear_top_fruits');
+          if (result && result.rewardEarned) {
+            onRewardEarned();
+          }
+        } catch (e) {
+          // Do not grant reward on failure
+        }
+      }
+
+      // ==========================================
+      // 2. PROCEDURAL WEB AUDIO ENGINE
+      // ==========================================
+      let audioCtx = null;
+
+      function ensureAudio() {
+        if (!audioEnabled) return null;
+        if (!audioCtx) {
+          const AudioContext = window.AudioContext || window.webkitAudioContext;
+          if (AudioContext) audioCtx = new AudioContext();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+        return audioCtx;
+      }
+
+      function stopAllSounds() {
+        if (audioCtx && audioCtx.state === 'running') {
+          audioCtx.suspend().catch(() => {});
+        }
+      }
+
+      function playDropSound() {
+        const ctx = ensureAudio();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(420, now);
+        osc.frequency.exponentialRampToValueAtTime(180, now + 0.12);
+        gain.gain.setValueAtTime(0.18, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.13);
+      }
+
+      function playMergeSound(tier, combo) {
+        const ctx = ensureAudio();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const baseFreq = 260 + tier * 55 + Math.min(combo, 6) * 40;
+
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(baseFreq, now);
+        osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.45, now + 0.18);
+
+        gain.gain.setValueAtTime(0.24, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.21);
+      }
+
+      function playGameOverSound() {
+        const ctx = ensureAudio();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        [320, 260, 200].forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(freq, now + idx * 0.12);
+          gain.gain.setValueAtTime(0.14, now + idx * 0.12);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.12 + 0.18);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + idx * 0.12);
+          osc.stop(now + idx * 0.12 + 0.19);
+        });
+      }
+
+      // ==========================================
+      // 3. GAME CONSTANTS & TIER DEFINITIONS
+      // ==========================================
+      const TIERS = [
+        { name: 'Berry',     r: 18, color: '#ff4d6d', inner: '#ff8fa3', points: 2 },
+        { name: 'Cherry',    r: 24, color: '#e63946', inner: '#ff758f', points: 4 },
+        { name: 'Mandarin',  r: 31, color: '#ff9f1c', inner: '#ffbf69', points: 8 },
+        { name: 'Lemon',     r: 38, color: '#ffd166', inner: '#fff3b0', points: 16 },
+        { name: 'Kiwi',      r: 46, color: '#52b788', inner: '#95d5b2', points: 32 },
+        { name: 'Peach',     r: 55, color: '#ff758f', inner: '#ffb3c1', points: 64 },
+        { name: 'Pineapple', r: 65, color: '#f4a261', inner: '#ffe5d9', points: 128 },
+        { name: 'Melon',     r: 76, color: '#2a9d8f', inner: '#80ed99', points: 256 },
+        { name: 'Sunburst',  r: 88, color: '#9b5de5', inner: '#f15bb5', points: 512 }
+      ];
+
+      const canvas = document.getElementById('gameCanvas');
+      const ctx = canvas.getContext('2d');
+
+      let width = 0;
+      let height = 0;
+      let dpr = 1;
+
+      // Jar / Board layout metrics
+      let jarX = 0;
+      let jarY = 0;
+      let jarW = 0;
+      let jarH = 0;
+      let dangerY = 0;
+      let spawnY = 0;
+
+      // Game state
+      let state = 'MENU'; // 'MENU' | 'PLAYING' | 'GAMEOVER'
+      let score = 0;
+      let comboCount = 0;
+      let comboTimer = 0;
+      let bodies = [];
+      let particles = [];
+      let floatingTexts = [];
+
+      let currentTier = 0;
+      let nextTier = 0;
+      let aimX = 0;
+      let dropCooldown = 0;
+      let dangerTimer = 0;
+      let reviveUsed = false;
+
+      // UI Button hitboxes
+      let playBtnRect = { x: 0, y: 0, w: 0, h: 0 };
+      let retryBtnRect = { x: 0, y: 0, w: 0, h: 0 };
+      let reviveBtnRect = { x: 0, y: 0, w: 0, h: 0 };
+
+      function resize() {
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        width = window.innerWidth;
+        height = window.innerHeight;
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const maxJarW = Math.min(width * 0.9, 420);
+        const maxJarH = Math.min(height * 0.72, 620);
+        jarW = Math.max(260, maxJarW);
+        jarH = Math.max(360, maxJarH);
+        jarX = (width - jarW) * 0.5;
+        jarY = height * 0.21;
+        dangerY = jarY + jarH * 0.16;
+        spawnY = jarY - 26;
+
+        if (aimX < jarX + 25 || aimX > jarX + jarW - 25) {
+          aimX = jarX + jarW * 0.5;
+        }
+      }
+
+      window.addEventListener('resize', resize);
+      resize();
+
+      function pickSpawnTier() {
+        return Math.floor(Math.random() * 4); // Tiers 0..3
+      }
+
+      function startNewGame() {
+        score = 0;
+        comboCount = 0;
+        comboTimer = 0;
+        bodies = [];
+        particles = [];
+        floatingTexts = [];
+        currentTier = pickSpawnTier();
+        nextTier = pickSpawnTier();
+        aimX = jarX + jarW * 0.5;
+        dropCooldown = 0.2;
+        dangerTimer = 0;
+        reviveUsed = false;
+        state = 'PLAYING';
+      }
+
+      function clampAim(x) {
+        const r = TIERS[currentTier].r;
+        const minX = jarX + r + 6;
+        const maxX = jarX + jarW - r - 6;
+        return Math.max(minX, Math.min(maxX, x));
+      }
+
+      function dropFruit() {
+        if (state !== 'PLAYING' || dropCooldown > 0) return;
+        const tier = currentTier;
+        const r = TIERS[tier].r;
+        const x = clampAim(aimX) + (Math.random() - 0.5) * 2;
+
+        bodies.push({
+          id: Math.random(),
+          tier: tier,
+          x: x,
+          y: spawnY,
+          vx: 0,
+          vy: 60,
+          r: r,
+          scale: 1,
+          age: 0,
+          merged: false
+        });
+
+        playDropSound();
+        currentTier = nextTier;
+        nextTier = pickSpawnTier();
+        aimX = clampAim(aimX);
+        dropCooldown = 0.42;
+      }
+
+      function spawnMergeParticles(x, y, color, count) {
+        for (let i = 0; i < count; i++) {
+          const ang = (Math.PI * 2 * i) / count + Math.random() * 0.4;
+          const spd = 80 + Math.random() * 180;
+          particles.push({
+            x: x,
+            y: y,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd,
+            r: 3 + Math.random() * 4,
+            color: color,
+            life: 0.45 + Math.random() * 0.25,
+            maxLife: 0.7
+          });
+        }
+      }
+
+      function addFloatingText(x, y, text, color) {
+        floatingTexts.push({
+          x: x,
+          y: y,
+          text: text,
+          color: color || '#ffffff',
+          life: 0.85
+        });
+      }
+
+      function useReviveClear() {
+        // Remove top half of fruits inside jar to rescue run
+        const midY = jarY + jarH * 0.52;
+        const remaining = [];
+        for (const b of bodies) {
+          if (b.y < midY) {
+            spawnMergeParticles(b.x, b.y, TIERS[b.tier].color, 10);
+          } else {
+            remaining.push(b);
+          }
+        }
+        bodies = remaining;
+        dangerTimer = 0;
+        reviveUsed = true;
+        dropCooldown = 0.35;
+        state = 'PLAYING';
+        addFloatingText(jarX + jarW * 0.5, jarY + jarH * 0.35, 'CLEARED!', '#80ed99');
+      }
+
+      // ==========================================
+      // 4. INPUT HANDLING
+      // ==========================================
+      function handlePointerMove(clientX) {
+        if (state === 'PLAYING') {
+          aimX = clampAim(clientX);
+        }
+      }
+
+      function handlePointerUp(clientX, clientY) {
+        ensureAudio();
+        if (state === 'MENU') {
+          if (
+            clientX >= playBtnRect.x &&
+            clientX <= playBtnRect.x + playBtnRect.w &&
+            clientY >= playBtnRect.y &&
+            clientY <= playBtnRect.y + playBtnRect.h
+          ) {
+            startNewGame();
+          } else {
+            startNewGame();
+          }
+          return;
+        }
+
+        if (state === 'GAMEOVER') {
+          if (
+            !reviveUsed &&
+            clientX >= reviveBtnRect.x &&
+            clientX <= reviveBtnRect.x + reviveBtnRect.w &&
+            clientY >= reviveBtnRect.y &&
+            clientY <= reviveBtnRect.y + reviveBtnRect.h
+          ) {
+            triggerRewardedClear(useReviveClear);
+            return;
+          }
+          if (
+            clientX >= retryBtnRect.x &&
+            clientX <= retryBtnRect.x + retryBtnRect.w &&
+            clientY >= retryBtnRect.y &&
+            clientY <= retryBtnRect.y + retryBtnRect.h
+          ) {
+            startNewGame();
+          }
+          return;
+        }
+
+        if (state === 'PLAYING') {
+          aimX = clampAim(clientX);
+          dropFruit();
+        }
+      }
+
+      canvas.addEventListener('pointerdown', (e) => {
+        handlePointerMove(e.clientX);
+      });
+      canvas.addEventListener('pointermove', (e) => {
+        handlePointerMove(e.clientX);
+      });
+      canvas.addEventListener('pointerup', (e) => {
+        handlePointerUp(e.clientX, e.clientY);
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (state === 'PLAYING') {
+          if (e.key === 'ArrowLeft' || e.key === 'a') aimX = clampAim(aimX - 24);
+          if (e.key === 'ArrowRight' || e.key === 'd') aimX = clampAim(aimX + 24);
+          if (e.key === ' ' || e.key === 'ArrowDown' || e.key === 's') dropFruit();
+        } else if (e.key === ' ' || e.key === 'Enter') {
+          startNewGame();
+        }
+      });
+
+      // ==========================================
+      // 5. PHYSICS & MERGE SIMULATION
+      // ==========================================
+      function updatePhysics(dt) {
+        if (dropCooldown > 0) dropCooldown -= dt;
+        if (comboTimer > 0) {
+          comboTimer -= dt;
+          if (comboTimer <= 0) comboCount = 0;
+        }
+
+        const gravity = 980;
+        const subSteps = 6;
+        const subDt = dt / subSteps;
+        const wallRestitution = 0.25;
+        const floorY = jarY + jarH;
+        const leftX = jarX;
+        const rightX = jarX + jarW;
+
+        for (let step = 0; step < subSteps; step++) {
+          for (let i = 0; i < bodies.length; i++) {
+            const b = bodies[i];
+            if (b.merged) continue;
+            b.age += subDt;
+            if (b.scale < 1) {
+              b.scale = Math.min(1, b.scale + subDt * 5);
+            }
+
+            b.vy += gravity * subDt;
+            b.vx *= 0.996;
+            b.vy *= 0.996;
+            b.x += b.vx * subDt;
+            b.y += b.vy * subDt;
+
+            // Walls
+            if (b.x - b.r < leftX) {
+              b.x = leftX + b.r;
+              b.vx = Math.abs(b.vx) * wallRestitution;
+            } else if (b.x + b.r > rightX) {
+              b.x = rightX - b.r;
+              b.vx = -Math.abs(b.vx) * wallRestitution;
+            }
+
+            // Floor
+            if (b.y + b.r > floorY) {
+              b.y = floorY - b.r;
+              b.vy = -Math.abs(b.vy) * 0.18;
+              b.vx *= 0.88;
+            }
+          }
+
+          // Circle-Circle collisions & merges
+          const newBodies = [];
+          for (let i = 0; i < bodies.length; i++) {
+            const a = bodies[i];
+            if (a.merged) continue;
+
+            for (let j = i + 1; j < bodies.length; j++) {
+              const b = bodies[j];
+              if (b.merged) continue;
+
+              const dx = b.x - a.x;
+              const dy = b.y - a.y;
+              const distSq = dx * dx + dy * dy;
+              const minDist = a.r + b.r;
+
+              if (distSq < minDist * minDist && distSq > 0.0001) {
+                // Same tier -> Merge!
+                if (a.tier === b.tier && a.tier < TIERS.length - 1) {
+                  a.merged = true;
+                  b.merged = true;
+
+                  const nextT = a.tier + 1;
+                  const mx = (a.x + b.x) * 0.5;
+                  const my = (a.y + b.y) * 0.5;
+
+                  comboCount++;
+                  comboTimer = 1.4;
+                  const gained = TIERS[nextT].points * Math.max(1, comboCount);
+                  score += gained;
+                  if (score > bestScore) bestScore = score;
+
+                  playMergeSound(nextT, comboCount);
+                  spawnMergeParticles(mx, my, TIERS[nextT].color, 14);
+                  const label = comboCount > 1 ? `+${gained} (${comboCount}x!)` : `+${gained}`;
+                  addFloatingText(mx, my - 10, label, '#ffd166');
+
+                  newBodies.push({
+                    id: Math.random(),
+                    tier: nextT,
+                    x: Math.max(leftX + TIERS[nextT].r, Math.min(rightX - TIERS[nextT].r, mx)),
+                    y: Math.min(floorY - TIERS[nextT].r, my),
+                    vx: (a.vx + b.vx) * 0.3,
+                    vy: -90,
+                    r: TIERS[nextT].r,
+                    scale: 0.65,
+                    age: 0.5,
+                    merged: false
+                  });
+                  break;
+                } else {
+                  // Elastic separation
+                  const dist = Math.sqrt(distSq);
+                  const overlap = (minDist - dist) * 0.5;
+                  const nx = dx / dist;
+                  const ny = dy / dist;
+
+                  a.x -= nx * overlap;
+                  a.y -= ny * overlap;
+                  b.x += nx * overlap;
+                  b.y += ny * overlap;
+
+                  const rvx = b.vx - a.vx;
+                  const rvy = b.vy - a.vy;
+                  const velAlongNormal = rvx * nx + rvy * ny;
+
+                  if (velAlongNormal < 0) {
+                    const restitution = 0.15;
+                    const impulse = -(1 + restitution) * velAlongNormal * 0.5;
+                    a.vx -= impulse * nx;
+                    a.vy -= impulse * ny;
+                    b.vx += impulse * nx;
+                    b.vy += impulse * ny;
+                  }
+                }
+              }
+            }
+          }
+
+          if (newBodies.length > 0) {
+            bodies = bodies.filter((b) => !b.merged).concat(newBodies);
+          }
+        }
+
+        // Check overflow danger line
+        let overflowing = false;
+        for (const b of bodies) {
+          if (b.age > 1.1 && b.y - b.r < dangerY) {
+            overflowing = true;
+            break;
+          }
+        }
+
+        if (overflowing) {
+          dangerTimer += dt;
+          if (dangerTimer >= 2.0) {
+            state = 'GAMEOVER';
+            playGameOverSound();
+            submitScoreToYT(score);
+            triggerInterstitialIfReady();
+          }
+        } else {
+          dangerTimer = Math.max(0, dangerTimer - dt * 1.5);
+        }
+
+        // Update particles
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.vy += 260 * dt;
+          p.life -= dt;
+          if (p.life <= 0) particles.splice(i, 1);
+        }
+
+        // Update floating texts
+        for (let i = floatingTexts.length - 1; i >= 0; i--) {
+          const ft = floatingTexts[i];
+          ft.y -= 42 * dt;
+          ft.life -= dt;
+          if (ft.life <= 0) floatingTexts.splice(i, 1);
+        }
+      }
+
+      // ==========================================
+      // 6. RENDERING
+      // ==========================================
+      function drawFruit(x, y, tier, scale, alpha) {
+        const def = TIERS[tier];
+        const r = def.r * (scale || 1);
+        ctx.save();
+        ctx.globalAlpha = alpha !== undefined ? alpha : 1;
+
+        // Outer body
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fillStyle = def.color;
+        ctx.fill();
+
+        // Inner highlight
+        ctx.beginPath();
+        ctx.arc(x - r * 0.18, y - r * 0.18, r * 0.62, 0, Math.PI * 2);
+        ctx.fillStyle = def.inner;
+        ctx.globalAlpha *= 0.45;
+        ctx.fill();
+
+        // Cute specular shine & eyes
+        ctx.globalAlpha = alpha !== undefined ? alpha : 1;
+        ctx.beginPath();
+        ctx.arc(x - r * 0.34, y - r * 0.34, Math.max(2.5, r * 0.14), 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255,255,255,0.85)';
+        ctx.fill();
+
+        // Friendly face
+        const eyeOffset = r * 0.24;
+        const eyeY = y + r * 0.05;
+        const eyeR = Math.max(1.8, r * 0.08);
+        ctx.fillStyle = '#2b193d';
+        ctx.beginPath();
+        ctx.arc(x - eyeOffset, eyeY, eyeR, 0, Math.PI * 2);
+        ctx.arc(x + eyeOffset, eyeY, eyeR, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = '#2b193d';
+        ctx.lineWidth = Math.max(1.5, r * 0.06);
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.arc(x, eyeY + eyeR * 0.8, eyeR * 1.4, 0.15 * Math.PI, 0.85 * Math.PI);
+        ctx.stroke();
+
+        ctx.restore();
+      }
+
+      function drawRoundRect(x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.roundRect(x, y, w, h, r);
+      }
+
+      function render() {
+        // Vibrant sunset gradient backdrop
+        const bgGrad = ctx.createLinearGradient(0, 0, 0, height);
+        bgGrad.addColorStop(0, '#241438');
+        bgGrad.addColorStop(0.55, '#3b1e54');
+        bgGrad.addColorStop(1, '#1d112b');
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, width, height);
+
+        // Top HUD
+        ctx.fillStyle = '#ffffff';
+        ctx.textAlign = 'left';
+        ctx.font = '700 13px Segoe UI, sans-serif';
+        ctx.fillStyle = 'rgba(255,255,255,0.65)';
+        ctx.fillText('SCORE', jarX, 34);
+        ctx.font = '800 30px Segoe UI, sans-serif';
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(String(score), jarX, 64);
+
+        ctx.textAlign = 'center';
+        ctx.font = '700 12px Segoe UI, sans-serif';
+        ctx.fillStyle = '#ffd166';
+        ctx.fillText('BEST', width * 0.5, 34);
+        ctx.font = '800 22px Segoe UI, sans-serif';
+        ctx.fillText(String(bestScore), width * 0.5, 60);
+
+        // Next fruit preview pill
+        const nextBoxX = jarX + jarW - 72;
+        drawRoundRect(nextBoxX, 18, 72, 54, 14);
+        ctx.fillStyle = 'rgba(255,255,255,0.1)';
+        ctx.fill();
+        ctx.textAlign = 'center';
+        ctx.font = '700 10px Segoe UI, sans-serif';
+        ctx.fillStyle = 'rgba(255,255,255,0.7)';
+        ctx.fillText('NEXT', nextBoxX + 36, 32);
+        drawFruit(nextBoxX + 36, 52, nextTier, 0.52, 1);
+
+        // Glass Jar Container
+        drawRoundRect(jarX, jarY, jarW, jarH, 16);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.06)';
+        ctx.fill();
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = dangerTimer > 0.4 ? '#ff4d6d' : 'rgba(255, 255, 255, 0.25)';
+        ctx.stroke();
+
+        // Danger Overflow Line
+        ctx.save();
+        ctx.setLineDash([8, 8]);
+        ctx.beginPath();
+        ctx.moveTo(jarX + 10, dangerY);
+        ctx.lineTo(jarX + jarW - 10, dangerY);
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = dangerTimer > 0 ? 'rgba(255, 77, 109, 0.9)' : 'rgba(255, 255, 255, 0.22)';
+        ctx.stroke();
+        ctx.restore();
+
+        // Aim Guide & Pending Fruit
+        if (state === 'PLAYING' && dropCooldown <= 0.15) {
+          ctx.save();
+          ctx.setLineDash([5, 6]);
+          ctx.beginPath();
+          ctx.moveTo(aimX, spawnY + TIERS[currentTier].r);
+          ctx.lineTo(aimX, jarY + jarH - 8);
+          ctx.lineWidth = 1.5;
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.28)';
+          ctx.stroke();
+          ctx.restore();
+
+          drawFruit(aimX, spawnY, currentTier, 1, 0.95);
+        }
+
+        // Active Fruits
+        for (const b of bodies) {
+          drawFruit(b.x, b.y, b.tier, b.scale, 1);
+        }
+
+        // Particles
+        for (const p of particles) {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fillStyle = p.color;
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // Floating Score Popups
+        for (const ft of floatingTexts) {
+          ctx.save();
+          ctx.globalAlpha = Math.min(1, ft.life * 1.4);
+          ctx.textAlign = 'center';
+          ctx.font = '800 18px Segoe UI, sans-serif';
+          ctx.fillStyle = ft.color;
+          ctx.fillText(ft.text, ft.x, ft.y);
+          ctx.restore();
+        }
+
+        // Evolution Ring Guide at bottom
+        const guideY = jarY + jarH + 28;
+        if (guideY < height - 18) {
+          const stepW = jarW / TIERS.length;
+          for (let i = 0; i < TIERS.length; i++) {
+            const gx = jarX + stepW * (i + 0.5);
+            drawFruit(gx, guideY, i, 10 / TIERS[i].r, 0.9);
+          }
+        }
+
+        // Overlays: MENU or GAMEOVER
+        if (state === 'MENU') {
+          ctx.fillStyle = 'rgba(18, 10, 28, 0.78)';
+          ctx.fillRect(0, 0, width, height);
+
+          ctx.textAlign = 'center';
+          ctx.font = '900 42px Segoe UI, sans-serif';
+          ctx.fillStyle = '#ffd166';
+          ctx.fillText('JUICY DROP', width * 0.5, height * 0.38);
+
+          ctx.font = '600 15px Segoe UI, sans-serif';
+          ctx.fillStyle = 'rgba(255,255,255,0.85)';
+          ctx.fillText('DRAG TO AIM • RELEASE TO MERGE', width * 0.5, height * 0.44);
+
+          const btnW = 210;
+          const btnH = 56;
+          playBtnRect = {
+            x: (width - btnW) * 0.5,
+            y: height * 0.52,
+            w: btnW,
+            h: btnH
+          };
+          drawRoundRect(playBtnRect.x, playBtnRect.y, btnW, btnH, 28);
+          ctx.fillStyle = '#ff4d6d';
+          ctx.fill();
+
+          ctx.font = '800 20px Segoe UI, sans-serif';
+          ctx.fillStyle = '#ffffff';
+          ctx.fillText('PLAY NOW', width * 0.5, playBtnRect.y + 35);
+        } else if (state === 'GAMEOVER') {
+          ctx.fillStyle = 'rgba(18, 10, 28, 0.84)';
+          ctx.fillRect(0, 0, width, height);
+
+          ctx.textAlign = 'center';
+          ctx.font = '900 36px Segoe UI, sans-serif';
+          ctx.fillStyle = '#ff4d6d';
+          ctx.fillText('JAR OVERFLOW!', width * 0.5, height * 0.34);
+
+          ctx.font = '700 18px Segoe UI, sans-serif';
+          ctx.fillStyle = '#ffffff';
+          ctx.fillText(`FINAL SCORE: ${score}`, width * 0.5, height * 0.41);
+
+          ctx.font = '700 15px Segoe UI, sans-serif';
+          ctx.fillStyle = '#ffd166';
+          ctx.fillText(`BEST SCORE: ${bestScore}`, width * 0.5, height * 0.46);
+
+          let nextY = height * 0.52;
+          if (!reviveUsed) {
+            const rW = 230;
+            const rH = 52;
+            reviveBtnRect = { x: (width - rW) * 0.5, y: nextY, w: rW, h: rH };
+            drawRoundRect(reviveBtnRect.x, reviveBtnRect.y, rW, rH, 26);
+            ctx.fillStyle = '#2a9d8f';
+            ctx.fill();
+            ctx.font = '800 16px Segoe UI, sans-serif';
+            ctx.fillStyle = '#ffffff';
+            ctx.fillText('CLEAR TOP (WATCH AD)', width * 0.5, reviveBtnRect.y + 32);
+            nextY += 68;
+          }
+
+          const bW = 210;
+          const bH = 52;
+          retryBtnRect = { x: (width - bW) * 0.5, y: nextY, w: bW, h: bH };
+          drawRoundRect(retryBtnRect.x, retryBtnRect.y, bW, bH, 26);
+          ctx.fillStyle = '#ff4d6d';
+          ctx.fill();
+          ctx.font = '800 18px Segoe UI, sans-serif';
+          ctx.fillStyle = '#ffffff';
+          ctx.fillText('PLAY AGAIN', width * 0.5, retryBtnRect.y + 33);
+        }
+      }
+
+      // ==========================================
+      // 7. MAIN LOOP & SDK STARTUP SEQUENCE
+      // ==========================================
+      let lastTime = performance.now();
+      let firstFrameSent = false;
+      let gameReadySent = false;
+
+      function loop(now) {
+        const rawDt = (now - lastTime) / 1000;
+        lastTime = now;
+        const dt = Math.min(rawDt, 0.05);
+
+        if (!isPaused) {
+          if (state === 'PLAYING') {
+            updatePhysics(dt);
+          }
+          render();
+        }
+
+        if (!firstFrameSent) {
+          firstFrameSent = true;
+          if (inPlayablesEnv) {
+            ytgame.game.firstFrameReady();
+          }
+        }
+
+        if (!gameReadySent) {
+          gameReadySent = true;
+          if (inPlayablesEnv) {
+            ytgame.game.gameReady();
+          }
+        }
+
+        requestAnimationFrame(loop);
+      }
+
+      loadCloudProgress().then(() => {
+        lastTime = performance.now();
+        requestAnimationFrame(loop);
+      });
+    })();
+  </script>
+</body>
+</html>
