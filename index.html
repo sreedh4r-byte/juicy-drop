@@ -628,7 +628,8 @@
                     x: mx,
                     y: my,
                     vx: (a.vx + b.vx) * 0.35,
-                    vy: Math.min(-65, (a.vy + b.vy) * 0.35 - 55)
+                    vy: Math.min(-65, (a.vy + b.vy) * 0.35 - 55),
+                    settledTime: Math.max(a.settledTime, b.settledTime)
                   });
                   break;
                 }
@@ -707,7 +708,7 @@
               squashX: 1.28,
               squashY: 0.74,
               scaleIn: 0.45,
-              settledTime: 0,
+              settledTime: m.settledTime,
               blinkTimer: 2.0
             });
 
@@ -731,26 +732,35 @@
           }
         }
 
-        // Check overflow danger line (tolerant of micro-bounces + smooth decay)
+        // Check overflow danger line (visual countdown + instant rim-spillover check)
         let overflowing = false;
+        let spilledOut = false;
         for (const f of fruits) {
           f.settledTime += dt;
-          if (f.settledTime > 1.2 && (f.y - f.r * 0.65) < jar.dangerY && Math.abs(f.vy) < 120) {
-            overflowing = true;
-            break;
+          if (f.settledTime > 0.9) {
+            if (f.y + f.r * 0.2 < jar.y) {
+              spilledOut = true;
+              break;
+            }
+            if ((f.y - f.r) < jar.dangerY) {
+              overflowing = true;
+            }
           }
         }
 
-        if (overflowing) {
+        if (spilledOut) {
+          dangerTimer = 1.5;
+        } else if (overflowing) {
           dangerTimer += dt;
-          if (dangerTimer >= 1.6) {
-            state = 'GAMEOVER';
-            playGameOverSFX();
-            persistScore(score, true);
-            maybeShowInterstitial();
-          }
         } else {
-          dangerTimer = Math.max(0, dangerTimer - dt * 0.6);
+          dangerTimer = Math.max(0, dangerTimer - dt * 0.5);
+        }
+
+        if (dangerTimer >= 1.5 && state === 'PLAYING') {
+          state = 'GAMEOVER';
+          playGameOverSFX();
+          persistScore(score, true);
+          maybeShowInterstitial();
         }
 
         // Update splash droplets & shockwaves
@@ -1006,7 +1016,7 @@
         ctx.fillStyle = glassBg;
         ctx.fill();
 
-        // Dashed danger overflow line (pulses bright red when dangerTimer rises)
+        // Dashed danger overflow line
         const dangerAlpha = dangerTimer > 0 ? 0.55 + Math.sin(globalTime * 18) * 0.45 : 0.35;
         ctx.strokeStyle = `rgba(225, 29, 72, ${dangerAlpha})`;
         ctx.lineWidth = dangerTimer > 0 ? 3.2 : 2.2;
@@ -1016,6 +1026,13 @@
         ctx.lineTo(x + w - 12, jar.dangerY);
         ctx.stroke();
         ctx.setLineDash([]);
+
+        // Live danger progress fill bar when fruit crosses threshold
+        if (dangerTimer > 0 && state === 'PLAYING') {
+          const pct = Math.min(1, dangerTimer / 1.5);
+          ctx.fillStyle = 'rgba(225, 29, 72, 0.88)';
+          ctx.fillRect(x + 12, jar.dangerY - 3, (w - 24) * pct, 6);
+        }
 
         ctx.restore();
       }
@@ -1059,7 +1076,7 @@
         }
 
         drawRoundRect(x, y, w, h, 34);
-        ctx.strokeStyle = dangerTimer > 0.4
+        ctx.strokeStyle = dangerTimer > 0.3
           ? `rgba(244, 63, 94, ${0.65 + Math.sin(globalTime * 18) * 0.35})`
           : 'rgba(255, 255, 255, 0.88)';
         ctx.lineWidth = 4;
