@@ -72,7 +72,9 @@
         const rawLocal = localStorage.getItem('juicy_drop_save_v2');
         if (rawLocal) {
           const parsed = JSON.parse(rawLocal);
-          if (typeof parsed.best === 'number' && parsed.best >= 0) bestScore = Math.floor(parsed.best);
+          if (typeof parsed.best === 'number' && parsed.best >= 0) {
+            bestScore = Math.floor(parsed.best);
+          }
         }
       } catch (e) {}
 
@@ -155,6 +157,12 @@
         }
       }
 
+      function pulseHaptic(ms) {
+        if (navigator && typeof navigator.vibrate === 'function') {
+          try { navigator.vibrate(ms); } catch (e) {}
+        }
+      }
+
       // ==========================================
       // 2. PROCEDURAL JUICY WEB AUDIO SFX ENGINE
       // ==========================================
@@ -180,8 +188,8 @@
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
         osc.type = 'sine';
-        osc.frequency.setValueAtTime(520, now);
-        osc.frequency.exponentialRampToValueAtTime(220, now + 0.11);
+        osc.frequency.setValueAtTime(540, now);
+        osc.frequency.exponentialRampToValueAtTime(210, now + 0.11);
         gain.gain.setValueAtTime(0.14, now);
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
         osc.connect(gain);
@@ -198,8 +206,8 @@
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
         osc.type = 'triangle';
-        osc.frequency.setValueAtTime(140, now);
-        osc.frequency.exponentialRampToValueAtTime(85, now + 0.06);
+        osc.frequency.setValueAtTime(145, now);
+        osc.frequency.exponentialRampToValueAtTime(82, now + 0.06);
         const vol = Math.min(0.11, (speed / 700) * 0.11);
         gain.gain.setValueAtTime(vol, now);
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.065);
@@ -214,7 +222,7 @@
         const ctx = ensureAudio();
         if (!ctx) return;
         const now = ctx.currentTime;
-        const baseFreq = 260 + tier * 52 + Math.min(6, combo) * 28;
+        const baseFreq = 265 + tier * 54 + Math.min(6, combo) * 28;
 
         [baseFreq, baseFreq * 1.498].forEach((freq, idx) => {
           const t = now + idx * 0.04;
@@ -222,7 +230,7 @@
           const gain = ctx.createGain();
           osc.type = idx === 0 ? 'sine' : 'triangle';
           osc.frequency.setValueAtTime(freq, t);
-          osc.frequency.exponentialRampToValueAtTime(freq * 1.25, t + 0.16);
+          osc.frequency.exponentialRampToValueAtTime(freq * 1.28, t + 0.16);
           gain.gain.setValueAtTime(0.18, t);
           gain.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
           osc.connect(gain);
@@ -276,17 +284,17 @@
       // 3. 3D GLOSSY FRUIT DEFINITIONS (11 TIERS)
       // ==========================================
       const FRUITS = [
-        { tier: 0,  name: 'Cherry',      r: 17,  score: 2,    light: '#ff9ebb', mid: '#e11d48', deep: '#881337', rim: '#fda4af', type: 'cherry' },
+        { tier: 0,  name: 'Cherry',      r: 17,  score: 2,    light: '#ff7597', mid: '#e11d48', deep: '#881337', rim: '#fda4af', type: 'cherry' },
         { tier: 1,  name: 'Strawberry',  r: 23,  score: 4,    light: '#ff8fa3', mid: '#f43f5e', deep: '#9f1239', rim: '#fecdd3', type: 'strawberry' },
         { tier: 2,  name: 'Grape',       r: 30,  score: 8,    light: '#d8b4fe', mid: '#9333ea', deep: '#4c1d95', rim: '#e9d5ff', type: 'grape' },
-        { tier: 3,  name: 'Mandarin',    r: 37,  score: 16,   light: '#fde047', mid: '#f97316', deep: '#9a3412', rim: '#fed7aa', type: 'orange' },
+        { tier: 3,  name: 'Mandarin',    r: 37,  score: 16,   light: '#ffb74d', mid: '#f97316', deep: '#9a3412', rim: '#fed7aa', type: 'orange' },
         { tier: 4,  name: 'Lemon',       r: 45,  score: 32,   light: '#fef9c3', mid: '#eab308', deep: '#854d0e', rim: '#fef08a', type: 'lemon' },
         { tier: 5,  name: 'Kiwi',        r: 53,  score: 64,   light: '#bef264', mid: '#65a30d', deep: '#365314', rim: '#d9f99d', type: 'kiwi' },
-        { tier: 6,  name: 'Peach',       r: 62,  score: 128,  light: '#fed7aa', mid: '#fb7185', deep: '#9f1239', rim: '#ffe4e6', type: 'peach' },
+        { tier: 6,  name: 'Peach',       r: 62,  score: 128,  light: '#ffd6ba', mid: '#fb7185', deep: '#9f1239', rim: '#ffe4e6', type: 'peach' },
         { tier: 7,  name: 'Pineapple',   r: 72,  score: 256,  light: '#fef08a', mid: '#f59e0b', deep: '#92400e', rim: '#fde68a', type: 'pineapple' },
         { tier: 8,  name: 'Coconut',     r: 82,  score: 512,  light: '#f5f5f4', mid: '#a8a29e', deep: '#44403c', rim: '#e7e5e4', type: 'coconut' },
         { tier: 9,  name: 'Melon',       r: 93,  score: 1024, light: '#bbf7d0', mid: '#22c55e', deep: '#14532d', rim: '#dcfce7', type: 'melon' },
-        { tier: 10, name: 'Watermelon',  r: 105, score: 2048, light: '#86efac', mid: '#16a34a', deep: '#052e16', rim: '#fca5a5', type: 'watermelon' }
+        { tier: 10, name: 'Watermelon',  r: 105, score: 2048, light: '#a6f58a', mid: '#16a34a', deep: '#052e16', rim: '#fca5a5', type: 'watermelon' }
       ];
 
       const container = document.getElementById('game-container');
@@ -297,7 +305,9 @@
       let H = 800;
       let dpr = 1;
 
-      // Mason Jar Geometry
+      // Mason Jar Geometry (with inner glass wall thickness & corner radius)
+      const JAR_WALL_INSET = 11;
+      const JAR_CORNER_R = 38;
       let jar = { x: 45, y: 185, w: 360, h: 495, dangerY: 220 };
 
       let state = 'TITLE'; // 'TITLE' | 'PLAYING' | 'GAMEOVER'
@@ -315,34 +325,44 @@
       let jarShakeAnim = 0;
       let screenShake = 0;
       let hitStopTimer = 0;
+      let rimWaveEnergy = 0;
       let globalTime = 0;
 
       let droplets = [];
       let shockwaves = [];
+      let sparkles = [];
       let popups = [];
       let sunBokeh = [];
 
       let uiRects = {
-        mute: { x: 0, y: 0, w: 40, h: 40 },
-        shakeBtn: { x: 0, y: 0, w: 146, h: 42 },
-        restartBtn: { x: 0, y: 0, w: 104, h: 42 },
-        playBtn: { x: 0, y: 0, w: 224, h: 58 },
-        retryBtn: { x: 0, y: 0, w: 224, h: 58 }
+        mute: { x: 0, y: 0, w: 36, h: 36 },
+        shakeBtn: { x: 0, y: 0, w: 210, h: 48 },
+        restartBtn: { x: 0, y: 0, w: 136, h: 48 },
+        playBtn: { x: 0, y: 0, w: 240, h: 64 },
+        retryBtn: { x: 0, y: 0, w: 240, h: 64 }
       };
 
       function initOrchardBackdrop() {
         sunBokeh = [];
-        const hues = ['254, 240, 138', '187, 247, 208', '253, 186, 116', '255, 255, 255'];
-        for (let i = 0; i < 18; i++) {
+        const hues = ['255, 255, 255', '254, 240, 138', '187, 247, 208', '253, 186, 116'];
+        for (let i = 0; i < 24; i++) {
           sunBokeh.push({
             x: Math.random(),
-            y: Math.random() * 0.85,
-            r: 22 + Math.random() * 68,
-            alpha: 0.08 + Math.random() * 0.14,
+            y: Math.random() * 0.9,
+            r: 12 + Math.random() * 52,
+            alpha: 0.10 + Math.random() * 0.22,
             rgb: hues[i % hues.length],
-            speed: 0.25 + Math.random() * 0.45
+            speed: 0.2 + Math.random() * 0.4
           });
         }
+      }
+
+      function getInnerJarBounds() {
+        const left = jar.x + JAR_WALL_INSET;
+        const right = jar.x + jar.w - JAR_WALL_INSET;
+        const bottom = jar.y + jar.h - JAR_WALL_INSET;
+        const innerCornerR = Math.max(12, JAR_CORNER_R - JAR_WALL_INSET);
+        return { left, right, bottom, innerCornerR };
       }
 
       function resize() {
@@ -354,13 +374,16 @@
         canvas.height = Math.floor(H * dpr);
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-        const padX = Math.max(26, W * 0.085);
+        const padX = Math.max(30, W * 0.11);
         jar.x = padX;
         jar.w = W - padX * 2;
-        jar.y = Math.max(165, H * 0.23);
-        jar.h = Math.min(H - jar.y - 96, 515);
-        jar.dangerY = jar.y + 42;
-        aimX = Math.max(jar.x + 28, Math.min(jar.x + jar.w - 28, aimX));
+        jar.y = Math.max(162, H * 0.235);
+        jar.h = Math.min(H - jar.y - 116, 515);
+        jar.dangerY = jar.y + 38;
+
+        const { left, right } = getInnerJarBounds();
+        const def = FRUITS[currentTier];
+        aimX = Math.max(left + def.r + 3, Math.min(right - def.r - 3, aimX));
       }
       window.addEventListener('resize', resize);
 
@@ -373,12 +396,14 @@
         fruits = [];
         droplets = [];
         shockwaves = [];
+        sparkles = [];
         popups = [];
         comboCount = 0;
         comboTimer = 0;
         dangerTimer = 0;
         shakeUsed = false;
         jarShakeAnim = 0;
+        rimWaveEnergy = 0.6;
         dropCooldown = 0;
         currentTier = pickSpawnTier();
         upcomingTier = pickSpawnTier();
@@ -392,59 +417,75 @@
           x,
           y,
           r: fruitDef.r * 0.5,
-          maxR: fruitDef.r * 2.1,
+          maxR: fruitDef.r * 2.15,
           color: fruitDef.light,
           life: 0.34,
           maxLife: 0.34
         });
+
         for (let i = 0; i < count; i++) {
           const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.35;
-          const spd = 85 + Math.random() * 210;
+          const spd = 115 + Math.random() * 250;
           droplets.push({
             x,
             y,
             vx: Math.cos(ang) * spd,
-            vy: Math.sin(ang) * spd - 65,
-            r: 3 + Math.random() * 4.5,
-            color: i % 2 === 0 ? fruitDef.mid : fruitDef.light,
-            life: 0.45 + Math.random() * 0.25,
-            maxLife: 0.7
+            vy: Math.sin(ang) * spd - 85,
+            r: 3.5 + Math.random() * 5,
+            color: i % 2 === 0 ? fruitDef.mid : '#fef08a',
+            life: 0.5 + Math.random() * 0.3,
+            maxLife: 0.8
+          });
+        }
+
+        for (let k = 0; k < 6; k++) {
+          const ang = Math.random() * Math.PI * 2;
+          const dist = fruitDef.r * (0.4 + Math.random() * 0.9);
+          sparkles.push({
+            x: x + Math.cos(ang) * dist,
+            y: y + Math.sin(ang) * dist,
+            size: 6 + Math.random() * 7,
+            life: 0.55 + Math.random() * 0.25,
+            maxLife: 0.8
           });
         }
       }
 
-      function addPopup(x, y, text, color = '#ffffff', size = 18) {
-        popups.push({ x, y, text, color, size, life: 0.85, maxLife: 0.85 });
+      function addPopup(x, y, text, color = '#ffffff', size = 18, badgeTier = 0) {
+        popups.push({ x, y, text, color, size, life: 0.95, maxLife: 0.95, badgeTier });
       }
 
       function dropFruit() {
         if (state !== 'PLAYING' || dropCooldown > 0) return;
         const def = FRUITS[currentTier];
-        const minX = jar.x + def.r + 4;
-        const maxX = jar.x + jar.w - def.r - 4;
+        const { left, right } = getInnerJarBounds();
+        const minX = left + def.r + 3;
+        const maxX = right - def.r - 3;
         const clampedX = Math.max(minX, Math.min(maxX, aimX));
 
         fruits.push({
           id: nextFruitId++,
           tier: currentTier,
           x: clampedX,
-          y: jar.y - 26,
-          vx: (Math.random() - 0.5) * 8,
-          vy: 60,
+          y: jar.y - 20,
+          vx: (Math.random() - 0.5) * 10,
+          vy: 85,
           r: def.r,
           angle: (Math.random() - 0.5) * 0.3,
           angVel: 0,
-          squashX: 0.92,
-          squashY: 1.08,
-          scaleIn: 0.65,
+          squashX: 0.94,
+          squashY: 1.06,
+          scaleIn: 0.72,
           settledTime: 0,
           blinkTimer: 1.5 + Math.random() * 3
         });
 
+        rimWaveEnergy = Math.min(1.4, rimWaveEnergy + 0.55);
         currentTier = upcomingTier;
         upcomingTier = pickSpawnTier();
         dropCooldown = 0.36;
         playDropSFX();
+        pulseHaptic(12);
       }
 
       function triggerShakeJar() {
@@ -453,14 +494,16 @@
           shakeUsed = true;
           jarShakeAnim = 0.55;
           screenShake = 0.45;
+          rimWaveEnergy = 1.5;
           playShakeJarSFX();
-          addPopup(W * 0.5, jar.y + jar.h * 0.45, 'JAR SHAKE!', '#fde047', 24);
+          pulseHaptic(30);
+          addPopup(W * 0.5, jar.y + jar.h * 0.45, 'JAR SHAKE!', '#fde047', 24, 0);
 
           for (const f of fruits) {
-            f.vy -= 170 + Math.random() * 140;
-            f.vx += (Math.random() - 0.5) * 220;
-            f.squashX = 1.18;
-            f.squashY = 0.84;
+            f.vy -= 180 + Math.random() * 150;
+            f.vx += (Math.random() - 0.5) * 240;
+            f.squashX = 1.12;
+            f.squashY = 0.88;
           }
         });
       }
@@ -487,8 +530,9 @@
         const rect = container.getBoundingClientRect();
         const px = clientX - rect.left;
         const def = FRUITS[currentTier];
-        const minX = jar.x + def.r + 4;
-        const maxX = jar.x + jar.w - def.r - 4;
+        const { left, right } = getInnerJarBounds();
+        const minX = left + def.r + 3;
+        const maxX = right - def.r - 3;
         aimX = Math.max(minX, Math.min(maxX, px));
       }
 
@@ -557,8 +601,71 @@
       });
 
       // ==========================================
-      // 5. 2D CIRCLE PHYSICS, SQUASH & MERGES
+      // 5. ROUNDED-CORNER CIRCLE PHYSICS & MERGES
       // ==========================================
+      function constrainFruitToJar(f, wallLeft, wallRight, floorY, innerCornerR, triggerBounceAudio) {
+        // 1. Flat left/right inner glass walls
+        if (f.x - f.r < wallLeft) {
+          f.x = wallLeft + f.r;
+          if (Math.abs(f.vx) > 60) {
+            f.squashX = 0.90;
+            f.squashY = 1.10;
+          }
+          f.vx = Math.abs(f.vx) * 0.35;
+        } else if (f.x + f.r > wallRight) {
+          f.x = wallRight - f.r;
+          if (Math.abs(f.vx) > 60) {
+            f.squashX = 0.90;
+            f.squashY = 1.10;
+          }
+          f.vx = -Math.abs(f.vx) * 0.35;
+        }
+
+        // 2. Flat bottom inner glass floor
+        if (f.y + f.r > floorY) {
+          const impactSpeed = Math.abs(f.vy);
+          f.y = floorY - f.r;
+          if (triggerBounceAudio && impactSpeed > 110) {
+            f.squashX = 1.14;
+            f.squashY = 0.86;
+            playBounceSFX(impactSpeed);
+          }
+          f.vy = -impactSpeed * 0.24;
+          f.vx *= 0.84;
+          if (Math.abs(f.vx) > 25) {
+            f.angVel = Math.max(-2.5, Math.min(2.5, f.vx * 0.01));
+          }
+        }
+
+        // 3. Curved bottom-left and bottom-right inner jar corners
+        const cLeftX = wallLeft + innerCornerR;
+        const cRightX = wallRight - innerCornerR;
+        const cY = floorY - innerCornerR;
+
+        if (f.y > cY && (f.x < cLeftX || f.x > cRightX)) {
+          const cx = f.x < cLeftX ? cLeftX : cRightX;
+          const dx = f.x - cx;
+          const dy = f.y - cY;
+          const dist = Math.sqrt(dx * dx + dy * dy);
+          const maxAllowedDist = Math.max(0.5, innerCornerR - f.r);
+
+          if (dist > maxAllowedDist && dist > 0.001) {
+            const nx = dx / dist;
+            const ny = dy / dist;
+            f.x = cx + nx * maxAllowedDist;
+            f.y = cY + ny * maxAllowedDist;
+
+            const vn = f.vx * nx + f.vy * ny;
+            if (vn > 0) {
+              f.vx -= 1.25 * vn * nx;
+              f.vy -= 1.25 * vn * ny;
+              f.vx *= 0.88;
+              f.vy *= 0.88;
+            }
+          }
+        }
+      }
+
       function update(dt) {
         globalTime += dt;
 
@@ -570,24 +677,25 @@
         if (dropCooldown > 0) dropCooldown = Math.max(0, dropCooldown - dt);
         if (jarShakeAnim > 0) jarShakeAnim = Math.max(0, jarShakeAnim - dt);
         if (screenShake > 0) screenShake = Math.max(0, screenShake - dt);
+        if (rimWaveEnergy > 0.25) rimWaveEnergy = Math.max(0.25, rimWaveEnergy - dt * 0.9);
 
         if (comboTimer > 0) {
           comboTimer -= dt;
           if (comboTimer <= 0) comboCount = 0;
         }
 
-        const gravity = 1150;
-        const wallLeft = jar.x + 6;
-        const wallRight = jar.x + jar.w - 6;
-        const floorY = jar.y + jar.h - 6;
+        const gravity = 1200;
+        const { left: wallLeft, right: wallRight, bottom: floorY, innerCornerR } = getInnerJarBounds();
 
-        // Integrate velocities & spring squash-stretch
         for (const f of fruits) {
           f.vy += gravity * dt;
           f.x += f.vx * dt;
           f.y += f.vy * dt;
+
+          // Strong angular damping + deadband so settled fruits never keep spinning
           f.angle += f.angVel * dt;
-          f.angVel *= 0.96;
+          f.angVel *= Math.pow(0.08, dt);
+          if (Math.abs(f.angVel) < 0.05) f.angVel = 0;
 
           f.squashX += (1 - f.squashX) * Math.min(1, dt * 16);
           f.squashY += (1 - f.squashY) * Math.min(1, dt * 16);
@@ -596,35 +704,7 @@
           f.blinkTimer -= dt;
           if (f.blinkTimer < -0.14) f.blinkTimer = 2.2 + Math.random() * 3.5;
 
-          // Wall & Floor collisions
-          if (f.x - f.r < wallLeft) {
-            f.x = wallLeft + f.r;
-            if (Math.abs(f.vx) > 60) {
-              f.squashX = 0.86;
-              f.squashY = 1.14;
-            }
-            f.vx = Math.abs(f.vx) * 0.35;
-          } else if (f.x + f.r > wallRight) {
-            f.x = wallRight - f.r;
-            if (Math.abs(f.vx) > 60) {
-              f.squashX = 0.86;
-              f.squashY = 1.14;
-            }
-            f.vx = -Math.abs(f.vx) * 0.35;
-          }
-
-          if (f.y + f.r > floorY) {
-            const impactSpeed = Math.abs(f.vy);
-            f.y = floorY - f.r;
-            if (impactSpeed > 110) {
-              f.squashX = 1.18;
-              f.squashY = 0.82;
-              playBounceSFX(impactSpeed);
-            }
-            f.vy = -impactSpeed * 0.24;
-            f.vx *= 0.84;
-            f.angVel = f.vx * 0.012;
-          }
+          constrainFruitToJar(f, wallLeft, wallRight, floorY, innerCornerR, true);
         }
 
         // Sub-stepped circle collision & merge detection
@@ -699,17 +779,28 @@
                   a.vy += tanVel * 0.08 * ty;
                   b.vx -= tanVel * 0.08 * tx;
                   b.vy -= tanVel * 0.08 * ty;
-                  a.angVel += tanVel * 0.004;
-                  b.angVel -= tanVel * 0.004;
+
+                  // Only impart gentle roll once per frame when fruits are genuinely moving fast
+                  if (step === 0 && Math.abs(tanVel) > 65) {
+                    a.angVel = Math.max(-2.5, Math.min(2.5, a.angVel + tanVel * 0.0015));
+                    b.angVel = Math.max(-2.5, Math.min(2.5, b.angVel - tanVel * 0.0015));
+                  }
 
                   if (Math.abs(velAlongNormal) > 140) {
-                    a.squashX = 1.1;
-                    a.squashY = 0.9;
-                    b.squashX = 1.1;
-                    b.squashY = 0.9;
+                    a.squashX = 1.07;
+                    a.squashY = 0.93;
+                    b.squashX = 1.07;
+                    b.squashY = 0.93;
                   }
                 }
               }
+            }
+          }
+
+          // Re-enforce jar walls & curved corners on every sub-step
+          for (const f of fruits) {
+            if (!mergedIds.has(f.id)) {
+              constrainFruitToJar(f, wallLeft, wallRight, floorY, innerCornerR, false);
             }
           }
         }
@@ -720,12 +811,13 @@
             const def = FRUITS[m.tier];
             comboCount++;
             comboTimer = 1.65;
+            rimWaveEnergy = Math.min(1.5, rimWaveEnergy + 0.65);
 
             const mult = Math.min(4, 1 + Math.floor((comboCount - 1) / 2));
             const pts = def.score * mult;
             score += pts;
 
-            fruits.push({
+            const newFruit = {
               id: nextFruitId++,
               tier: m.tier,
               x: Math.max(wallLeft + def.r, Math.min(wallRight - def.r, m.x)),
@@ -735,20 +827,24 @@
               r: def.r,
               angle: 0,
               angVel: 0,
-              squashX: 1.28,
-              squashY: 0.74,
-              scaleIn: 0.45,
+              squashX: 1.18,
+              squashY: 0.82,
+              scaleIn: 0.55,
               settledTime: m.settledTime,
               blinkTimer: 2.0
-            });
+            };
+            constrainFruitToJar(newFruit, wallLeft, wallRight, floorY, innerCornerR, false);
+            fruits.push(newFruit);
 
-            spawnJuiceSplash(m.x, m.y, def, 14 + m.tier * 2);
+            spawnJuiceSplash(newFruit.x, newFruit.y, def, 14 + m.tier * 2);
             playMergeSFX(m.tier, comboCount);
+            pulseHaptic(m.tier >= 5 ? 25 : 14);
 
             if (comboCount >= 2) {
-              addPopup(m.x, m.y - def.r * 0.6, `${comboCount}X COMBO +${pts}!`, '#fde047', 20);
+              addPopup(newFruit.x, newFruit.y - def.r * 0.65, `${comboCount}X`, '#ffffff', 14, comboCount);
+              addPopup(newFruit.x + 26, newFruit.y - def.r * 0.25, `+${pts}!`, '#ffea38', 18, 0);
             } else {
-              addPopup(m.x, m.y - def.r * 0.5, `+${pts}`, '#ffffff', 16);
+              addPopup(newFruit.x, newFruit.y - def.r * 0.5, `+${pts}!`, '#ffea38', 18, 0);
             }
 
             if (m.tier >= 6) {
@@ -762,7 +858,7 @@
           }
         }
 
-        // Check overflow danger line (visual countdown + instant rim-spillover check)
+        // Check overflow danger line
         let overflowing = false;
         let spilledOut = false;
         for (const f of fruits) {
@@ -789,11 +885,11 @@
         if (dangerTimer >= 1.5 && state === 'PLAYING') {
           state = 'GAMEOVER';
           playGameOverSFX();
+          pulseHaptic(45);
           persistScore(score, true);
           maybeShowInterstitial();
         }
 
-        // Update splash droplets & shockwaves
         for (let i = droplets.length - 1; i >= 0; i--) {
           const d = droplets[i];
           d.x += d.vx * dt;
@@ -809,9 +905,16 @@
           if (s.life <= 0) shockwaves.splice(i, 1);
         }
 
+        for (let i = sparkles.length - 1; i >= 0; i--) {
+          const sp = sparkles[i];
+          sp.y -= 18 * dt;
+          sp.life -= dt;
+          if (sp.life <= 0) sparkles.splice(i, 1);
+        }
+
         for (let i = popups.length - 1; i >= 0; i--) {
           const p = popups[i];
-          p.y -= 48 * dt;
+          p.y -= 38 * dt;
           p.life -= dt;
           if (p.life <= 0) popups.splice(i, 1);
         }
@@ -829,16 +932,43 @@
         }
       }
 
-      function draw3DFruit(x, y, tier, angle = 0, sx = 1, sy = 1, scaleIn = 1, blink = false) {
+      function drawFourPointStar(x, y, size, alpha) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = '#fffbeb';
+        ctx.beginPath();
+        ctx.moveTo(0, -size);
+        ctx.quadraticCurveTo(0, 0, size, 0);
+        ctx.quadraticCurveTo(0, 0, 0, size);
+        ctx.quadraticCurveTo(0, 0, -size, 0);
+        ctx.quadraticCurveTo(0, 0, 0, -size);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function draw3DFruit(x, y, tier, angle = 0, sx = 1, sy = 1, scaleIn = 1, blink = false, targetHighlight = false) {
         const def = FRUITS[tier];
         const r = def.r * scaleIn;
 
         ctx.save();
         ctx.translate(x, y);
+
+        if (targetHighlight) {
+          ctx.save();
+          ctx.strokeStyle = `rgba(255, 255, 255, ${0.55 + Math.sin(globalTime * 10) * 0.3})`;
+          ctx.lineWidth = 3;
+          ctx.setLineDash([5, 4]);
+          ctx.beginPath();
+          ctx.arc(0, 0, r + 4, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
         ctx.scale(sx, sy);
 
-        // Soft 3D contact ambient shadow
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.24)';
+        // Soft 3D ambient shadow
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.28)';
         ctx.beginPath();
         ctx.arc(2, 4, r * 0.98, 0, Math.PI * 2);
         ctx.fill();
@@ -846,16 +976,21 @@
         ctx.rotate(angle);
 
         // 1. Spherical 3D Off-Center Radial Shading
-        const sphereGrad = ctx.createRadialGradient(-r * 0.34, -r * 0.36, r * 0.08, 0, 0, r);
+        const sphereGrad = ctx.createRadialGradient(-r * 0.35, -r * 0.38, r * 0.08, 0, 0, r);
         sphereGrad.addColorStop(0, def.light);
-        sphereGrad.addColorStop(0.48, def.mid);
-        sphereGrad.addColorStop(0.88, def.deep);
+        sphereGrad.addColorStop(0.35, def.light);
+        sphereGrad.addColorStop(0.68, def.mid);
+        sphereGrad.addColorStop(0.92, def.deep);
         sphereGrad.addColorStop(1, def.rim);
+
+        ctx.strokeStyle = 'rgba(55, 10, 20, 0.72)';
+        ctx.lineWidth = Math.max(1.5, r * 0.075);
 
         ctx.fillStyle = sphereGrad;
         ctx.beginPath();
         ctx.arc(0, 0, r, 0, Math.PI * 2);
         ctx.fill();
+        ctx.stroke();
 
         // 2. Fruit-Specific 3D Surface Details
         ctx.save();
@@ -864,29 +999,42 @@
         ctx.clip();
 
         if (def.type === 'melon' || def.type === 'watermelon') {
-          ctx.strokeStyle = 'rgba(5, 46, 22, 0.42)';
-          ctx.lineWidth = Math.max(3, r * 0.075);
+          ctx.strokeStyle = 'rgba(5, 46, 22, 0.56)';
+          ctx.lineWidth = Math.max(3.5, r * 0.09);
           for (let s = -2; s <= 2; s++) {
             ctx.beginPath();
             ctx.ellipse(s * r * 0.28, 0, r * 0.16, r * 0.98, 0, 0, Math.PI * 2);
             ctx.stroke();
           }
         } else if (def.type === 'strawberry') {
-          ctx.fillStyle = 'rgba(254, 240, 138, 0.65)';
+          ctx.fillStyle = 'rgba(254, 240, 138, 0.82)';
           const seeds = [[-0.35, -0.2], [0.35, -0.2], [-0.45, 0.25], [0.45, 0.25], [0, 0.48]];
           for (const [ox, oy] of seeds) {
             ctx.beginPath();
-            ctx.ellipse(ox * r, oy * r, 1.8, 3, 0, 0, Math.PI * 2);
+            ctx.ellipse(ox * r, oy * r, 1.8, 3.2, 0, 0, Math.PI * 2);
             ctx.fill();
           }
         } else if (def.type === 'kiwi') {
-          ctx.fillStyle = 'rgba(236, 252, 203, 0.55)';
+          ctx.fillStyle = '#a3e635';
           ctx.beginPath();
-          ctx.arc(0, 0, r * 0.42, 0, Math.PI * 2);
+          ctx.arc(0, 0, r * 0.78, 0, Math.PI * 2);
           ctx.fill();
+
+          ctx.fillStyle = '#fef9c3';
+          ctx.beginPath();
+          ctx.arc(0, 0, r * 0.34, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#1e1b4b';
+          for (let s = 0; s < 12; s++) {
+            const sa = (Math.PI * 2 * s) / 12;
+            ctx.beginPath();
+            ctx.arc(Math.cos(sa) * r * 0.48, Math.sin(sa) * r * 0.48, 1.6, 0, Math.PI * 2);
+            ctx.fill();
+          }
         } else if (def.type === 'pineapple') {
-          ctx.strokeStyle = 'rgba(146, 64, 14, 0.26)';
-          ctx.lineWidth = 2;
+          ctx.strokeStyle = 'rgba(146, 64, 14, 0.36)';
+          ctx.lineWidth = 2.5;
           for (let k = -2; k <= 2; k++) {
             ctx.beginPath();
             ctx.moveTo(-r, k * r * 0.42);
@@ -895,58 +1043,75 @@
             ctx.lineTo(r, k * r * 0.42);
             ctx.stroke();
           }
+        } else if (def.type === 'grape') {
+          ctx.fillStyle = 'rgba(243, 232, 255, 0.28)';
+          const lobes = [[-0.32, -0.25], [0.32, -0.25], [0, 0.08], [-0.28, 0.35], [0.28, 0.35]];
+          for (const [lx, ly] of lobes) {
+            ctx.beginPath();
+            ctx.arc(lx * r, ly * r, r * 0.28, 0, Math.PI * 2);
+            ctx.fill();
+          }
         }
         ctx.restore();
 
-        // 3. Glossy Top-Left Specular Crescent Highlight
+        // 3. Specular Crescent Highlight
         ctx.save();
         ctx.rotate(-0.45);
-        const glossGrad = ctx.createLinearGradient(0, -r * 0.9, 0, -r * 0.25);
-        glossGrad.addColorStop(0, 'rgba(255, 255, 255, 0.78)');
+        const glossGrad = ctx.createLinearGradient(0, -r * 0.95, 0, -r * 0.2);
+        glossGrad.addColorStop(0, 'rgba(255, 255, 255, 0.88)');
         glossGrad.addColorStop(1, 'rgba(255, 255, 255, 0.0)');
         ctx.fillStyle = glossGrad;
         ctx.beginPath();
-        ctx.ellipse(0, -r * 0.56, r * 0.56, r * 0.26, 0, 0, Math.PI * 2);
+        ctx.ellipse(0, -r * 0.58, r * 0.6, r * 0.28, 0, 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
 
-        // Crisp rim outline
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
-        ctx.lineWidth = 1.6;
+        ctx.fillStyle = '#ffffff';
         ctx.beginPath();
-        ctx.arc(0, 0, r - 0.8, 0, Math.PI * 2);
-        ctx.stroke();
+        ctx.arc(-r * 0.4, -r * 0.4, Math.max(1.5, r * 0.1), 0, Math.PI * 2);
+        ctx.fill();
 
-        // 4. Cute Leaf / Stem Crown on Top
-        if (def.type !== 'coconut' && def.type !== 'kiwi') {
+        // 4. Compact Stems / Leaves / Pineapple Crown
+        if (def.type === 'pineapple') {
+          ctx.fillStyle = '#15803d';
+          for (const ang of [-0.42, 0, 0.42]) {
+            ctx.save();
+            ctx.rotate(ang);
+            ctx.beginPath();
+            ctx.ellipse(0, -r * 0.98, r * 0.10, r * 0.18, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+        } else if (def.type !== 'coconut' && def.type !== 'kiwi') {
           ctx.fillStyle = '#16a34a';
           ctx.beginPath();
-          ctx.ellipse(r * 0.16, -r * 0.95, r * 0.22, r * 0.11, -0.35, 0, Math.PI * 2);
+          ctx.ellipse(r * 0.14, -r * 0.92, r * 0.20, r * 0.10, -0.35, 0, Math.PI * 2);
           ctx.fill();
+
           ctx.strokeStyle = '#15803d';
-          ctx.lineWidth = 2.2;
+          ctx.lineWidth = Math.max(2, r * 0.07);
           ctx.beginPath();
-          ctx.moveTo(0, -r * 0.86);
-          ctx.quadraticCurveTo(2, -r * 1.08, -3, -r * 1.14);
+          ctx.moveTo(0, -r * 0.85);
+          ctx.quadraticCurveTo(2, -r * 1.02, -2, -r * 1.06);
           ctx.stroke();
         }
 
-        // 5. Expressive Kawaii 3D Face
+        // 5. Expressive Kawaii Faces
         ctx.rotate(-angle * 0.5);
-        const eyeOffsetX = r * 0.28;
-        const eyeY = -r * 0.04;
-        const eyeR = Math.max(2.2, r * 0.085);
+        const eyeOffsetX = r * 0.26;
+        const eyeY = -r * 0.02;
+        const eyeR = Math.max(2.2, r * 0.09);
 
-        ctx.fillStyle = 'rgba(255, 117, 143, 0.52)';
+        ctx.fillStyle = 'rgba(255, 90, 110, 0.62)';
         ctx.beginPath();
-        ctx.ellipse(-eyeOffsetX * 1.25, eyeY + eyeR * 1.5, eyeR * 1.35, eyeR * 0.85, 0, 0, Math.PI * 2);
-        ctx.ellipse(eyeOffsetX * 1.25, eyeY + eyeR * 1.5, eyeR * 1.35, eyeR * 0.85, 0, 0, Math.PI * 2);
+        ctx.ellipse(-eyeOffsetX * 1.45, eyeY + eyeR * 1.6, eyeR * 1.6, eyeR * 1.0, 0, 0, Math.PI * 2);
+        ctx.ellipse(eyeOffsetX * 1.45, eyeY + eyeR * 1.6, eyeR * 1.6, eyeR * 1.0, 0, 0, Math.PI * 2);
         ctx.fill();
 
-        ctx.fillStyle = '#1e1b4b';
+        ctx.fillStyle = '#0f0e21';
         if (blink) {
-          ctx.lineWidth = 2;
-          ctx.strokeStyle = '#1e1b4b';
+          ctx.lineWidth = 2.5;
+          ctx.strokeStyle = '#0f0e21';
           ctx.beginPath();
           ctx.moveTo(-eyeOffsetX - eyeR, eyeY);
           ctx.lineTo(-eyeOffsetX + eyeR, eyeY);
@@ -961,16 +1126,16 @@
 
           ctx.fillStyle = '#ffffff';
           ctx.beginPath();
-          ctx.arc(-eyeOffsetX - eyeR * 0.3, eyeY - eyeR * 0.3, eyeR * 0.38, 0, Math.PI * 2);
-          ctx.arc(eyeOffsetX - eyeR * 0.3, eyeY - eyeR * 0.3, eyeR * 0.38, 0, Math.PI * 2);
+          ctx.arc(-eyeOffsetX - eyeR * 0.25, eyeY - eyeR * 0.25, eyeR * 0.42, 0, Math.PI * 2);
+          ctx.arc(eyeOffsetX - eyeR * 0.25, eyeY - eyeR * 0.25, eyeR * 0.42, 0, Math.PI * 2);
           ctx.fill();
         }
 
-        ctx.strokeStyle = '#1e1b4b';
-        ctx.lineWidth = Math.max(1.8, r * 0.055);
+        ctx.strokeStyle = '#0f0e21';
+        ctx.lineWidth = Math.max(1.8, r * 0.06);
         ctx.lineCap = 'round';
         ctx.beginPath();
-        ctx.arc(0, eyeY + eyeR * 0.8, eyeR * 1.15, 0.15 * Math.PI, 0.85 * Math.PI);
+        ctx.arc(0, eyeY + eyeR * 0.7, eyeR * 1.05, 0.1 * Math.PI, 0.9 * Math.PI);
         ctx.stroke();
 
         ctx.restore();
@@ -978,50 +1143,84 @@
 
       function drawSunlitOrchardBackdrop() {
         const sky = ctx.createLinearGradient(0, 0, 0, H);
-        sky.addColorStop(0, '#fef08a');
-        sky.addColorStop(0.28, '#fde68a');
-        sky.addColorStop(0.65, '#bef264');
-        sky.addColorStop(1, '#3f6212');
+        sky.addColorStop(0, '#ffdf4c');
+        sky.addColorStop(0.2, '#ffd01e');
+        sky.addColorStop(0.5, '#bad83a');
+        sky.addColorStop(0.85, '#2f5b08');
+        sky.addColorStop(1, '#1b3b02');
         ctx.fillStyle = sky;
         ctx.fillRect(0, 0, W, H);
 
         ctx.save();
-        const sunGlow = ctx.createRadialGradient(W * 0.5, 40, 15, W * 0.5, 90, W * 0.85);
-        sunGlow.addColorStop(0, 'rgba(255, 255, 255, 0.85)');
-        sunGlow.addColorStop(0.45, 'rgba(254, 249, 195, 0.35)');
-        sunGlow.addColorStop(1, 'rgba(254, 249, 195, 0)');
+        const sunGlow = ctx.createRadialGradient(W * 0.5, 45, 12, W * 0.5, 105, W * 0.92);
+        sunGlow.addColorStop(0, 'rgba(255, 255, 255, 0.95)');
+        sunGlow.addColorStop(0.4, 'rgba(255, 244, 140, 0.45)');
+        sunGlow.addColorStop(1, 'rgba(255, 244, 140, 0)');
         ctx.fillStyle = sunGlow;
         ctx.fillRect(0, 0, W, H * 0.65);
         ctx.restore();
 
         for (let i = 0; i < sunBokeh.length; i++) {
           const b = sunBokeh[i];
-          const bx = b.x * W + Math.sin(globalTime * b.speed + i) * 14;
-          const by = b.y * H + Math.cos(globalTime * b.speed + i) * 10;
+          const bx = b.x * W + Math.sin(globalTime * b.speed + i) * 15;
+          const by = b.y * H + Math.cos(globalTime * b.speed + i) * 12;
           ctx.fillStyle = `rgba(${b.rgb}, ${b.alpha})`;
           ctx.beginPath();
           ctx.arc(bx, by, b.r, 0, Math.PI * 2);
           ctx.fill();
+
+          if (b.r > 38) {
+            ctx.strokeStyle = `rgba(${b.rgb}, ${b.alpha * 0.4})`;
+            ctx.lineWidth = 1.2;
+            ctx.stroke();
+          }
         }
 
-        ctx.fillStyle = '#4d7c0f';
+        ctx.fillStyle = '#224e03';
         ctx.beginPath();
-        ctx.arc(0, 0, 88, 0, Math.PI * 2);
-        ctx.arc(68, -10, 62, 0, Math.PI * 2);
-        ctx.arc(W, 0, 88, 0, Math.PI * 2);
-        ctx.arc(W - 68, -10, 62, 0, Math.PI * 2);
+        ctx.arc(0, -10, 110, 0, Math.PI * 2);
+        ctx.arc(88, -25, 84, 0, Math.PI * 2);
+        ctx.arc(W, -10, 110, 0, Math.PI * 2);
+        ctx.arc(W - 88, -25, 84, 0, Math.PI * 2);
         ctx.fill();
 
         const tableY = jar.y + jar.h - 14;
         const woodGrad = ctx.createLinearGradient(0, tableY, 0, H);
-        woodGrad.addColorStop(0, '#d97706');
-        woodGrad.addColorStop(0.25, '#b45309');
-        woodGrad.addColorStop(1, '#78350f');
+        woodGrad.addColorStop(0, '#c76615');
+        woodGrad.addColorStop(0.18, '#8c4207');
+        woodGrad.addColorStop(1, '#4e2101');
         ctx.fillStyle = woodGrad;
         ctx.fillRect(0, tableY, W, H - tableY);
 
-        ctx.fillStyle = 'rgba(254, 243, 199, 0.35)';
-        ctx.fillRect(0, tableY, W, 3);
+        ctx.fillStyle = '#fcae33';
+        ctx.fillRect(0, tableY, W, 4.5);
+
+        const shading = ctx.createLinearGradient(0, tableY + 5, 0, H);
+        shading.addColorStop(0, 'rgba(0,0,0,0.4)');
+        shading.addColorStop(0.35, 'rgba(0,0,0,0)');
+        ctx.fillStyle = shading;
+        ctx.fillRect(0, tableY + 5, W, H - tableY - 5);
+
+        // Compact Fruit Evolution Chain Strip on Wooden Table
+        const stripY = tableY + 22;
+        const stripW = Math.min(W - 36, 360);
+        const stripX = (W - stripW) * 0.5;
+        drawRoundRect(stripX, stripY - 12, stripW, 24, 12);
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
+        ctx.fill();
+
+        const stepX = stripW / FRUITS.length;
+        for (let t = 0; t < FRUITS.length; t++) {
+          const fx = stripX + stepX * (t + 0.5);
+          const fDef = FRUITS[t];
+          ctx.fillStyle = fDef.mid;
+          ctx.beginPath();
+          ctx.arc(fx, stripY, 5 + t * 0.35, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(255,255,255,0.6)';
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        }
       }
 
       function drawMasonJarBack() {
@@ -1032,36 +1231,63 @@
         const h = jar.h;
 
         ctx.save();
-        ctx.fillStyle = 'rgba(69, 26, 3, 0.36)';
+
+        ctx.fillStyle = 'rgba(12, 18, 5, 0.44)';
         ctx.beginPath();
-        ctx.ellipse(x + w * 0.5, y + h + 6, w * 0.48, 12, 0, 0, Math.PI * 2);
+        ctx.ellipse(x + w * 0.5, y + h + 8, w * 0.52, 18, 0, 0, Math.PI * 2);
         ctx.fill();
 
-        drawRoundRect(x, y, w, h, 34);
+        // Sloshing orange juice splash wave right at the jar opening
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(x + 8, y + 10);
+        const waveAmp = 5 + rimWaveEnergy * 8;
+        for (let wx = x + 8; wx <= x + w - 8; wx += 8) {
+          const wy = y - 2 + Math.sin(wx * 0.045 + globalTime * 6) * waveAmp;
+          ctx.lineTo(wx, wy);
+        }
+        ctx.lineTo(x + w - 8, y + 14);
+        ctx.closePath();
+        const juiceWaveGrad = ctx.createLinearGradient(0, y - 12, 0, y + 14);
+        juiceWaveGrad.addColorStop(0, 'rgba(255, 214, 102, 0.85)');
+        juiceWaveGrad.addColorStop(1, 'rgba(249, 115, 22, 0.55)');
+        ctx.fillStyle = juiceWaveGrad;
+        ctx.fill();
+        ctx.restore();
+
+        drawRoundRect(x, y, w, h, JAR_CORNER_R);
         const glassBg = ctx.createLinearGradient(x, y, x + w, y);
-        glassBg.addColorStop(0, 'rgba(255, 255, 255, 0.44)');
-        glassBg.addColorStop(0.2, 'rgba(255, 255, 255, 0.16)');
-        glassBg.addColorStop(0.8, 'rgba(255, 255, 255, 0.14)');
-        glassBg.addColorStop(1, 'rgba(255, 255, 255, 0.42)');
+        glassBg.addColorStop(0, 'rgba(255, 236, 190, 0.5)');
+        glassBg.addColorStop(0.25, 'rgba(255, 255, 255, 0.16)');
+        glassBg.addColorStop(0.75, 'rgba(255, 255, 255, 0.12)');
+        glassBg.addColorStop(1, 'rgba(255, 236, 190, 0.44)');
         ctx.fillStyle = glassBg;
         ctx.fill();
 
-        // Dashed danger overflow line
-        const dangerAlpha = dangerTimer > 0 ? 0.55 + Math.sin(globalTime * 18) * 0.45 : 0.35;
-        ctx.strokeStyle = `rgba(225, 29, 72, ${dangerAlpha})`;
-        ctx.lineWidth = dangerTimer > 0 ? 3.2 : 2.2;
-        ctx.setLineDash([8, 6]);
+        // Dashed Danger Overflow Line
+        const dangerAlpha = dangerTimer > 0 ? 0.65 + Math.sin(globalTime * 20) * 0.35 : 0.55;
+        ctx.strokeStyle = `rgba(244, 18, 58, ${dangerAlpha})`;
+        ctx.lineWidth = 3.5;
+        ctx.setLineDash([8, 5]);
         ctx.beginPath();
         ctx.moveTo(x + 12, jar.dangerY);
         ctx.lineTo(x + w - 12, jar.dangerY);
         ctx.stroke();
         ctx.setLineDash([]);
 
-        // Live danger progress fill bar when fruit crosses threshold
         if (dangerTimer > 0 && state === 'PLAYING') {
           const pct = Math.min(1, dangerTimer / 1.5);
-          ctx.fillStyle = 'rgba(225, 29, 72, 0.88)';
-          ctx.fillRect(x + 12, jar.dangerY - 3, (w - 24) * pct, 6);
+          ctx.fillStyle = 'rgba(244, 18, 58, 0.92)';
+          ctx.fillRect(x + 12, jar.dangerY - 3, (w - 24) * pct, 6.5);
+
+          const rem = Math.max(0.1, 1.5 - dangerTimer).toFixed(1);
+          drawRoundRect(x + w * 0.5 - 58, jar.dangerY - 26, 116, 20, 10);
+          ctx.fillStyle = '#e11d48';
+          ctx.fill();
+          ctx.fillStyle = '#ffffff';
+          ctx.font = '900 11px -apple-system, BlinkMacSystemFont, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(`OVERFLOW ${rem}s`, x + w * 0.5, jar.dangerY - 12);
         }
 
         ctx.restore();
@@ -1077,50 +1303,62 @@
         ctx.save();
 
         const specGrad = ctx.createLinearGradient(x, y, x + w, y);
-        specGrad.addColorStop(0, 'rgba(255, 255, 255, 0.52)');
-        specGrad.addColorStop(0.08, 'rgba(255, 255, 255, 0.12)');
+        specGrad.addColorStop(0, 'rgba(255, 255, 255, 0.45)');
+        specGrad.addColorStop(0.06, 'rgba(255, 255, 255, 0.16)');
         specGrad.addColorStop(0.18, 'rgba(255, 255, 255, 0)');
-        specGrad.addColorStop(0.88, 'rgba(255, 255, 255, 0)');
-        specGrad.addColorStop(0.96, 'rgba(255, 255, 255, 0.32)');
-        specGrad.addColorStop(1, 'rgba(255, 255, 255, 0.08)');
-        drawRoundRect(x, y, w, h, 34);
+        specGrad.addColorStop(0.85, 'rgba(255, 255, 255, 0)');
+        specGrad.addColorStop(0.95, 'rgba(255, 255, 255, 0.36)');
+        specGrad.addColorStop(1, 'rgba(255, 255, 255, 0.1)');
+
+        drawRoundRect(x, y, w, h, JAR_CORNER_R);
         ctx.fillStyle = specGrad;
         ctx.fill();
 
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
-        ctx.font = '800 10px -apple-system, BlinkMacSystemFont, sans-serif';
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.88)';
+        ctx.font = '900 12px -apple-system, BlinkMacSystemFont, sans-serif';
         ctx.textAlign = 'right';
+        ctx.lineWidth = 2.5;
+
         const marks = [
-          { label: '100%', pct: 0.22 },
-          { label: '75%',  pct: 0.45 },
-          { label: '50%',  pct: 0.68 }
+          { label: '100%', pct: 0.28 },
+          { label: '75%',  pct: 0.52 },
+          { label: '50%',  pct: 0.74 }
         ];
+
         for (const m of marks) {
           const my = y + h * m.pct;
           ctx.beginPath();
-          ctx.moveTo(x + w - 18, my);
-          ctx.lineTo(x + w - 8, my);
+          ctx.moveTo(x + w - 24, my);
+          ctx.lineTo(x + w - 10, my);
           ctx.stroke();
-          ctx.fillText(m.label, x + w - 22, my + 3);
+
+          ctx.strokeStyle = 'rgba(30, 20, 5, 0.5)';
+          ctx.lineWidth = 3;
+          ctx.strokeText(m.label, x + w - 28, my + 4);
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.88)';
+          ctx.lineWidth = 2.5;
+          ctx.fillText(m.label, x + w - 28, my + 4);
         }
 
-        drawRoundRect(x, y, w, h, 34);
+        // Thick outer glass wall outline
+        drawRoundRect(x, y, w, h, JAR_CORNER_R);
         ctx.strokeStyle = dangerTimer > 0.3
-          ? `rgba(244, 63, 94, ${0.65 + Math.sin(globalTime * 18) * 0.35})`
-          : 'rgba(255, 255, 255, 0.88)';
-        ctx.lineWidth = 4;
+          ? `rgba(244, 34, 76, ${0.72 + Math.sin(globalTime * 20) * 0.28})`
+          : 'rgba(255, 255, 255, 0.82)';
+        ctx.lineWidth = 4.5;
         ctx.stroke();
 
-        drawRoundRect(x - 6, y - 6, w + 12, 14, 7);
+        // Glass jar collar lip at top
+        drawRoundRect(x - 4, y - 6, w + 8, 15, 6);
         const lipGrad = ctx.createLinearGradient(x, y - 6, x + w, y - 6);
-        lipGrad.addColorStop(0, 'rgba(255, 255, 255, 0.92)');
-        lipGrad.addColorStop(0.5, 'rgba(224, 242, 254, 0.72)');
-        lipGrad.addColorStop(1, 'rgba(255, 255, 255, 0.92)');
+        lipGrad.addColorStop(0, 'rgba(255, 255, 255, 0.94)');
+        lipGrad.addColorStop(0.48, 'rgba(254, 255, 222, 0.76)');
+        lipGrad.addColorStop(1, 'rgba(255, 255, 255, 0.94)');
         ctx.fillStyle = lipGrad;
         ctx.fill();
-        ctx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
-        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = 'rgba(92, 108, 128, 0.36)';
+        ctx.lineWidth = 2;
         ctx.stroke();
 
         ctx.restore();
@@ -1129,75 +1367,169 @@
       function render() {
         ctx.save();
         if (screenShake > 0) {
-          ctx.translate((Math.random() - 0.5) * 9, (Math.random() - 0.5) * 9);
+          ctx.translate((Math.random() - 0.5) * 11, (Math.random() - 0.5) * 11);
         }
 
         drawSunlitOrchardBackdrop();
 
-        // Top HUD Pills
-        drawRoundRect(16, 16, 124, 52, 16);
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+        // Responsive Top HUD Pills
+        const margin = 12;
+        const gap = 8;
+        const nextDialSize = 62;
+        const pillW = Math.floor((W - margin * 2 - gap * 2 - nextDialSize) / 2);
+
+        ctx.save();
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.28)';
+        ctx.shadowBlur = 12;
+        ctx.shadowOffsetY = 4;
+
+        // SCORE Pill
+        const sX = margin;
+        drawRoundRect(sX, 16, pillW, 62, 31);
+        ctx.fillStyle = '#49a116';
         ctx.fill();
-        ctx.textAlign = 'left';
-        ctx.fillStyle = '#b45309';
-        ctx.font = '800 10px -apple-system, BlinkMacSystemFont, sans-serif';
-        ctx.fillText('SCORE', 28, 33);
-        ctx.fillStyle = '#1e293b';
+        drawRoundRect(sX + 2, 18, pillW - 4, 58, 29);
+        ctx.fillStyle = '#f0ffce';
+        ctx.strokeStyle = '#5ba524';
+        ctx.lineWidth = 3.5;
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#336f04';
+        ctx.font = '900 12px -apple-system, BlinkMacSystemFont, sans-serif';
+        ctx.fillText('SCORE', sX + pillW * 0.5, 34);
+        ctx.fillStyle = '#0f1c01';
         ctx.font = '900 22px -apple-system, BlinkMacSystemFont, sans-serif';
-        ctx.fillText(String(score), 28, 57);
+        ctx.fillText(String(score), sX + pillW * 0.5, 60);
 
-        drawRoundRect(W * 0.5 - 64, 16, 128, 52, 16);
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+        // BEST Pill
+        const bX = sX + pillW + gap;
+        drawRoundRect(bX, 16, pillW, 62, 31);
+        ctx.fillStyle = '#2b7891';
         ctx.fill();
-        ctx.fillStyle = '#64748b';
-        ctx.font = '800 10px -apple-system, BlinkMacSystemFont, sans-serif';
-        ctx.fillText('BEST', W * 0.5 - 52, 33);
-        ctx.fillStyle = '#0f172a';
-        ctx.font = '900 18px -apple-system, BlinkMacSystemFont, sans-serif';
-        ctx.fillText(String(bestScore), W * 0.5 - 52, 55);
+        drawRoundRect(bX + 2, 18, pillW - 4, 58, 29);
+        ctx.fillStyle = '#e4f9ff';
+        ctx.strokeStyle = '#3ba9cb';
+        ctx.lineWidth = 3.5;
+        ctx.fill();
+        ctx.stroke();
 
-        ctx.fillStyle = '#64748b';
-        ctx.font = '800 9px -apple-system, BlinkMacSystemFont, sans-serif';
-        ctx.fillText('NEXT', W * 0.5 + 22, 30);
-        draw3DFruit(W * 0.5 + 36, 48, upcomingTier, 0, 1, 1, 0.52, false);
+        ctx.fillStyle = '#2b7891';
+        ctx.font = '900 12px -apple-system, BlinkMacSystemFont, sans-serif';
+        ctx.fillText('BEST', bX + pillW * 0.5, 34);
+        ctx.fillStyle = '#061a1f';
+        ctx.font = '900 21px -apple-system, BlinkMacSystemFont, sans-serif';
+        ctx.fillText(String(bestScore), bX + pillW * 0.5, 59);
 
-        uiRects.mute = { x: W - 56, y: 20, w: 40, h: 40 };
-        drawRoundRect(uiRects.mute.x, uiRects.mute.y, 40, 40, 14);
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+        // NEXT Circular Dial
+        const circX = W - margin - nextDialSize * 0.5;
+        const circY = 47;
+        ctx.beginPath();
+        ctx.arc(circX, circY, 31, 0, Math.PI * 2);
+        ctx.fillStyle = '#6d2678';
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(circX, circY, 28, 0, Math.PI * 2);
+        ctx.fillStyle = '#fbeeff';
+        ctx.strokeStyle = '#ae4ec1';
+        ctx.lineWidth = 3.5;
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#7a1f8c';
+        ctx.font = '900 10px -apple-system, BlinkMacSystemFont, sans-serif';
+        ctx.fillText('NEXT', circX, circY - 13);
+        draw3DFruit(circX, circY + 8, upcomingTier, 0, 1, 1, 0.45, false);
+
+        ctx.restore();
+
+        // Mute toggle pill
+        uiRects.mute = { x: 14, y: 86, w: 34, h: 34 };
+        drawRoundRect(uiRects.mute.x, uiRects.mute.y, 34, 34, 12);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
         ctx.fill();
         ctx.textAlign = 'center';
-        ctx.font = '700 16px sans-serif';
-        ctx.fillText(audioEnabled ? '🔊' : '🔇', uiRects.mute.x + 20, uiRects.mute.y + 26);
+        ctx.font = '700 14px sans-serif';
+        ctx.fillText(audioEnabled ? '🔊' : '🔇', uiRects.mute.x + 17, uiRects.mute.y + 22);
 
         drawMasonJarBack();
 
+        // Find highest matching fruit under aimX for a subtle merge-target highlight
+        let targetFruitId = null;
         if (state === 'PLAYING' && dropCooldown <= 0) {
+          let bestY = Infinity;
+          for (const f of fruits) {
+            if (f.tier === currentTier && Math.abs(f.x - aimX) < f.r + FRUITS[currentTier].r * 0.85) {
+              if (f.y < bestY) {
+                bestY = f.y;
+                targetFruitId = f.id;
+              }
+            }
+          }
+
           ctx.save();
-          ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
-          ctx.lineWidth = 2;
-          ctx.setLineDash([5, 5]);
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.82)';
+          ctx.lineWidth = 3;
+          ctx.setLineDash([7, 6]);
           ctx.beginPath();
           ctx.moveTo(aimX, jar.y - 12);
           ctx.lineTo(aimX, jar.y + jar.h - 14);
           ctx.stroke();
           ctx.restore();
 
-          const bobY = Math.sin(globalTime * 6) * 3;
-          draw3DFruit(aimX, jar.y - 34 + bobY, currentTier, 0, 1, 1, 1, false);
+          const bobY = Math.sin(globalTime * 6) * 3.5;
+          draw3DFruit(aimX, jar.y - 30 + bobY, currentTier, 0, 1, 1, 1, false);
         }
 
+        // Clip fruits inside the jar's outer glass shape so zero pixels ever leak outside
+        const shakeX = jarShakeAnim > 0 ? Math.sin(jarShakeAnim * 65) * 9 : 0;
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(jar.x + shakeX - 20, jar.y - 80);
+        ctx.lineTo(jar.x + shakeX + jar.w + 20, jar.y - 80);
+        ctx.lineTo(jar.x + shakeX + jar.w + 20, jar.y + JAR_CORNER_R);
+        ctx.arcTo(
+          jar.x + shakeX + jar.w - 2,
+          jar.y + jar.h - 2,
+          jar.x + shakeX + jar.w - JAR_CORNER_R,
+          jar.y + jar.h - 2,
+          JAR_CORNER_R
+        );
+        ctx.arcTo(
+          jar.x + shakeX + 2,
+          jar.y + jar.h - 2,
+          jar.x + shakeX + 2,
+          jar.y + jar.h - JAR_CORNER_R,
+          JAR_CORNER_R
+        );
+        ctx.lineTo(jar.x + shakeX - 20, jar.y + JAR_CORNER_R);
+        ctx.closePath();
+        ctx.clip();
+
         for (const f of fruits) {
-          draw3DFruit(f.x, f.y, f.tier, f.angle, f.squashX, f.squashY, f.scaleIn, f.blinkTimer < 0);
+          draw3DFruit(
+            f.x,
+            f.y,
+            f.tier,
+            f.angle,
+            f.squashX,
+            f.squashY,
+            f.scaleIn,
+            f.blinkTimer < 0,
+            f.id === targetFruitId
+          );
         }
+        ctx.restore();
 
         drawMasonJarFront();
 
         for (const s of shockwaves) {
           const prog = 1 - s.life / s.maxLife;
           ctx.save();
-          ctx.globalAlpha = (1 - prog) * 0.75;
+          ctx.globalAlpha = (1 - prog) * 0.85;
           ctx.strokeStyle = s.color;
-          ctx.lineWidth = 4 * (1 - prog);
+          ctx.lineWidth = 5 * (1 - prog);
           ctx.beginPath();
           ctx.arc(s.x, s.y, s.r + (s.maxR - s.r) * prog, 0, Math.PI * 2);
           ctx.stroke();
@@ -1214,98 +1546,196 @@
           ctx.restore();
         }
 
+        for (const sp of sparkles) {
+          drawFourPointStar(sp.x, sp.y, sp.size, Math.max(0, sp.life / sp.maxLife));
+        }
+
         for (const p of popups) {
           ctx.save();
           ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
-          ctx.font = `900 ${p.size}px -apple-system, BlinkMacSystemFont, sans-serif`;
-          ctx.textAlign = 'center';
-          ctx.strokeStyle = '#1e1b4b';
-          ctx.lineWidth = 4;
-          ctx.strokeText(p.text, p.x, p.y);
-          ctx.fillStyle = p.color;
-          ctx.fillText(p.text, p.x, p.y);
+
+          if (p.badgeTier >= 2) {
+            ctx.translate(p.x, p.y);
+            ctx.shadowColor = 'rgba(12, 5, 0, 0.35)';
+            ctx.shadowBlur = 8;
+            ctx.shadowOffsetY = 3;
+
+            ctx.fillStyle = '#6d3cfc';
+            ctx.beginPath();
+            ctx.arc(0, 0, 31, 0, Math.PI * 2);
+            ctx.fill();
+
+            const innerGrad = ctx.createLinearGradient(0, -22, 0, 22);
+            innerGrad.addColorStop(0, '#ffe53b');
+            innerGrad.addColorStop(1, '#ff2525');
+            ctx.fillStyle = innerGrad;
+            ctx.beginPath();
+            ctx.arc(0, 0, 27, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.textAlign = 'center';
+            ctx.strokeStyle = '#0f0230';
+            ctx.lineWidth = 4.5;
+            ctx.font = '900 13px -apple-system, BlinkMacSystemFont, sans-serif';
+            ctx.strokeText(`${p.badgeTier}X`, 0, -3);
+            ctx.fillStyle = '#ffffff';
+            ctx.fillText(`${p.badgeTier}X`, 0, -3);
+
+            ctx.font = '900 9px -apple-system, BlinkMacSystemFont, sans-serif';
+            ctx.strokeText('COMBO', 0, 10);
+            ctx.fillText('COMBO', 0, 10);
+          } else {
+            ctx.font = `900 ${p.size}px -apple-system, BlinkMacSystemFont, sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.strokeStyle = '#10052b';
+            ctx.lineWidth = 4.5;
+            ctx.strokeText(p.text, p.x, p.y);
+            ctx.fillStyle = p.color;
+            ctx.fillText(p.text, p.x, p.y);
+          }
           ctx.restore();
         }
 
-        const barY = H - 64;
-        uiRects.shakeBtn = { x: 24, y: barY, w: 168, h: 44 };
-        uiRects.restartBtn = { x: W - 134, y: barY, w: 110, h: 44 };
+        // Responsive Bottom Controls Bar
+        const barY = H - 62;
+        const btnGap = 12;
+        const restartW = Math.min(138, Math.floor((W - 36 - btnGap) * 0.38));
+        const shakeW = W - 36 - btnGap - restartW;
+        uiRects.shakeBtn = { x: 18, y: barY, w: shakeW, h: 48 };
+        uiRects.restartBtn = { x: 18 + shakeW + btnGap, y: barY, w: restartW, h: 48 };
 
-        drawRoundRect(uiRects.shakeBtn.x, uiRects.shakeBtn.y, uiRects.shakeBtn.w, 44, 16);
-        ctx.fillStyle = shakeUsed ? 'rgba(255, 255, 255, 0.25)' : '#f59e0b';
+        ctx.save();
+        ctx.shadowColor = 'rgba(30, 15, 0, 0.36)';
+        ctx.shadowBlur = 10;
+        ctx.shadowOffsetY = 4;
+
+        // SHAKE JAR Button
+        drawRoundRect(uiRects.shakeBtn.x, uiRects.shakeBtn.y, uiRects.shakeBtn.w, 48, 24);
+        ctx.fillStyle = '#9e3b01';
         ctx.fill();
+
+        drawRoundRect(uiRects.shakeBtn.x + 1.5, uiRects.shakeBtn.y + 1, uiRects.shakeBtn.w - 3, 44, 22);
+        const shakeGrad = ctx.createLinearGradient(0, uiRects.shakeBtn.y, 0, uiRects.shakeBtn.y + 44);
+        shakeGrad.addColorStop(0, shakeUsed ? '#cbd5e1' : '#ffa51e');
+        shakeGrad.addColorStop(1, shakeUsed ? '#94a3b8' : '#e65c00');
+        ctx.fillStyle = shakeGrad;
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2.5;
+        ctx.fill();
+        ctx.stroke();
+
         ctx.textAlign = 'center';
-        ctx.fillStyle = shakeUsed ? 'rgba(255,255,255,0.6)' : '#ffffff';
-        ctx.font = '900 13px -apple-system, BlinkMacSystemFont, sans-serif';
-        ctx.fillText(
-          shakeUsed ? 'JAR SHAKEN' : (inPlayablesEnv ? 'SHAKE JAR (AD)' : 'SHAKE JAR'),
-          uiRects.shakeBtn.x + uiRects.shakeBtn.w * 0.5,
-          barY + 27
-        );
+        ctx.fillStyle = '#ffffff';
+        ctx.strokeStyle = '#421600';
+        ctx.lineWidth = 4.2;
+        ctx.font = '900 14px -apple-system, BlinkMacSystemFont, sans-serif';
+        const label = shakeUsed ? 'JAR SHAKEN' : (inPlayablesEnv ? 'SHAKE JAR (AD) 🎬' : 'SHAKE JAR');
+        ctx.strokeText(label, uiRects.shakeBtn.x + uiRects.shakeBtn.w * 0.5, barY + 28);
+        ctx.fillText(label, uiRects.shakeBtn.x + uiRects.shakeBtn.w * 0.5, barY + 28);
 
-        drawRoundRect(uiRects.restartBtn.x, uiRects.restartBtn.y, uiRects.restartBtn.w, 44, 16);
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+        // RESTART Button
+        drawRoundRect(uiRects.restartBtn.x, uiRects.restartBtn.y, uiRects.restartBtn.w, 48, 24);
+        ctx.fillStyle = '#7a1001';
         ctx.fill();
-        ctx.fillStyle = '#1e293b';
-        ctx.fillText('RESTART', uiRects.restartBtn.x + uiRects.restartBtn.w * 0.5, barY + 27);
+
+        drawRoundRect(uiRects.restartBtn.x + 1.5, uiRects.restartBtn.y + 1, uiRects.restartBtn.w - 3, 44, 22);
+        const restartGrad = ctx.createLinearGradient(0, uiRects.restartBtn.y, 0, uiRects.restartBtn.y + 44);
+        restartGrad.addColorStop(0, '#ff4733');
+        restartGrad.addColorStop(1, '#c21e06');
+        ctx.fillStyle = restartGrad;
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2.5;
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.strokeStyle = '#4e0303';
+        ctx.lineWidth = 4.2;
+        ctx.font = '900 14px -apple-system, BlinkMacSystemFont, sans-serif';
+        ctx.strokeText('RESTART', uiRects.restartBtn.x + uiRects.restartBtn.w * 0.5, barY + 28);
+        ctx.fillText('RESTART', uiRects.restartBtn.x + uiRects.restartBtn.w * 0.5, barY + 28);
+
+        ctx.restore();
 
         if (state === 'TITLE') {
-          ctx.fillStyle = 'rgba(20, 40, 29, 0.68)';
+          ctx.fillStyle = 'rgba(12, 28, 18, 0.72)';
           ctx.fillRect(0, 0, W, H);
 
           ctx.textAlign = 'center';
-          ctx.font = '900 44px -apple-system, BlinkMacSystemFont, sans-serif';
-          ctx.strokeStyle = '#78350f';
-          ctx.lineWidth = 8;
-          ctx.strokeText('JUICY DROP', W * 0.5, H * 0.34);
-          ctx.fillStyle = '#fde047';
-          ctx.fillText('JUICY DROP', W * 0.5, H * 0.34);
+          ctx.font = '900 46px -apple-system, BlinkMacSystemFont, sans-serif';
+          ctx.strokeStyle = '#4e1c01';
+          ctx.lineWidth = 10;
+          ctx.strokeText('JUICY DROP', W * 0.5, H * 0.32);
+          ctx.fillStyle = '#ffea38';
+          ctx.fillText('JUICY DROP', W * 0.5, H * 0.32);
 
           ctx.font = '800 15px -apple-system, BlinkMacSystemFont, sans-serif';
           ctx.fillStyle = '#ffffff';
-          ctx.fillText('DROP & MERGE INTO A GIANT WATERMELON!', W * 0.5, H * 0.40);
+          ctx.fillText('SLIDE TO AIM • RELEASE TO DROP!', W * 0.5, H * 0.38);
 
-          const bw = 224;
-          const bh = 58;
-          uiRects.playBtn = { x: (W - bw) * 0.5, y: H * 0.48, w: bw, h: bh };
-          drawRoundRect(uiRects.playBtn.x, uiRects.playBtn.y, bw, bh, 29);
-          ctx.fillStyle = '#22c55e';
+          const bw = 240;
+          const bh = 64;
+          uiRects.playBtn = { x: (W - bw) * 0.5, y: H * 0.46, w: bw, h: bh };
+          drawRoundRect(uiRects.playBtn.x, uiRects.playBtn.y, bw, bh, 32);
+          ctx.fillStyle = '#1e750a';
           ctx.fill();
+
+          drawRoundRect(uiRects.playBtn.x + 2, uiRects.playBtn.y + 2, bw - 4, bh - 6, 29);
+          const playGrad = ctx.createLinearGradient(0, uiRects.playBtn.y, 0, uiRects.playBtn.y + bh);
+          playGrad.addColorStop(0, '#53e32b');
+          playGrad.addColorStop(1, '#1b8c03');
+          ctx.fillStyle = playGrad;
           ctx.strokeStyle = '#ffffff';
-          ctx.lineWidth = 3;
+          ctx.lineWidth = 3.5;
+          ctx.fill();
           ctx.stroke();
 
           ctx.fillStyle = '#ffffff';
-          ctx.font = '900 22px -apple-system, BlinkMacSystemFont, sans-serif';
-          ctx.fillText('PLAY NOW', W * 0.5, uiRects.playBtn.y + 37);
+          ctx.strokeStyle = '#0e4201';
+          ctx.lineWidth = 5;
+          ctx.font = '900 24px -apple-system, BlinkMacSystemFont, sans-serif';
+          ctx.strokeText('PLAY NOW', W * 0.5, uiRects.playBtn.y + 40);
+          ctx.fillText('PLAY NOW', W * 0.5, uiRects.playBtn.y + 40);
         }
 
         if (state === 'GAMEOVER') {
-          ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+          ctx.fillStyle = 'rgba(11, 16, 26, 0.82)';
           ctx.fillRect(0, 0, W, H);
 
           ctx.textAlign = 'center';
-          ctx.fillStyle = '#fda4af';
+          ctx.fillStyle = '#ff8fa3';
+          ctx.strokeStyle = '#3d020a';
+          ctx.lineWidth = 8;
           ctx.font = '900 38px -apple-system, BlinkMacSystemFont, sans-serif';
-          ctx.fillText('JAR OVERFLOWED!', W * 0.5, H * 0.35);
+          ctx.strokeText('JAR OVERFLOWED!', W * 0.5, H * 0.34);
+          ctx.fillText('JAR OVERFLOWED!', W * 0.5, H * 0.34);
 
           ctx.fillStyle = '#ffffff';
           ctx.font = '800 20px -apple-system, BlinkMacSystemFont, sans-serif';
           ctx.fillText(`FINAL SCORE: ${score}  •  BEST: ${bestScore}`, W * 0.5, H * 0.42);
 
-          const bw = 224;
-          const bh = 58;
+          const bw = 240;
+          const bh = 64;
           uiRects.retryBtn = { x: (W - bw) * 0.5, y: H * 0.50, w: bw, h: bh };
-          drawRoundRect(uiRects.retryBtn.x, uiRects.retryBtn.y, bw, bh, 29);
-          ctx.fillStyle = '#f97316';
+          drawRoundRect(uiRects.retryBtn.x, uiRects.retryBtn.y, bw, bh, 32);
+          ctx.fillStyle = '#c74e02';
           ctx.fill();
+
+          drawRoundRect(uiRects.retryBtn.x + 2, uiRects.retryBtn.y + 2, bw - 4, bh - 6, 29);
+          const retryGrad = ctx.createLinearGradient(0, uiRects.retryBtn.y, 0, uiRects.retryBtn.y + bh);
+          retryGrad.addColorStop(0, '#ff9626');
+          retryGrad.addColorStop(1, '#e34702');
+          ctx.fillStyle = retryGrad;
           ctx.strokeStyle = '#ffffff';
-          ctx.lineWidth = 3;
+          ctx.lineWidth = 3.5;
+          ctx.fill();
           ctx.stroke();
 
           ctx.fillStyle = '#ffffff';
-          ctx.font = '900 21px -apple-system, BlinkMacSystemFont, sans-serif';
-          ctx.fillText('PLAY AGAIN', W * 0.5, uiRects.retryBtn.y + 36);
+          ctx.strokeStyle = '#521400';
+          ctx.lineWidth = 5;
+          ctx.font = '900 23px -apple-system, BlinkMacSystemFont, sans-serif';
+          ctx.strokeText('PLAY AGAIN', W * 0.5, uiRects.retryBtn.y + 41);
+          ctx.fillText('PLAY AGAIN', W * 0.5, uiRects.retryBtn.y + 41);
         }
 
         ctx.restore();
