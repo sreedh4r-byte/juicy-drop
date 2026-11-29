@@ -466,10 +466,21 @@
       }
 
       // ==========================================
-      // 4. INPUT HANDLING
+      // 4. INPUT HANDLING (SMOOTH SLIDE + RELEASE TO DROP)
       // ==========================================
+      let isAiming = false;
+      let activePointerId = null;
+
       function hitTest(px, py, rect) {
         return px >= rect.x && px <= rect.x + rect.w && py >= rect.y && py <= rect.y + rect.h;
+      }
+
+      function getCanvasCoords(e) {
+        const rect = container.getBoundingClientRect();
+        return {
+          px: e.clientX - rect.left,
+          py: e.clientY - rect.top
+        };
       }
 
       function updateAimFromClientX(clientX) {
@@ -481,17 +492,8 @@
         aimX = Math.max(minX, Math.min(maxX, px));
       }
 
-      container.addEventListener('pointermove', (e) => {
-        if (state === 'PLAYING') {
-          updateAimFromClientX(e.clientX);
-        }
-      });
-
       container.addEventListener('pointerdown', (e) => {
-        const rect = container.getBoundingClientRect();
-        const px = e.clientX - rect.left;
-        const py = e.clientY - rect.top;
-
+        const { px, py } = getCanvasCoords(e);
         ensureAudio();
 
         if (hitTest(px, py, uiRects.mute)) {
@@ -521,9 +523,37 @@
             startNewGame();
             return;
           }
+
+          isAiming = true;
+          activePointerId = e.pointerId;
+          if (container.setPointerCapture) {
+            try { container.setPointerCapture(e.pointerId); } catch (err) {}
+          }
+          updateAimFromClientX(e.clientX);
+        }
+      });
+
+      window.addEventListener('pointermove', (e) => {
+        if (state !== 'PLAYING') return;
+        if (e.pointerType === 'mouse' || (isAiming && e.pointerId === activePointerId)) {
+          updateAimFromClientX(e.clientX);
+        }
+      });
+
+      function handlePointerRelease(e) {
+        if (!isAiming || e.pointerId !== activePointerId) return;
+        isAiming = false;
+        activePointerId = null;
+        if (state === 'PLAYING') {
           updateAimFromClientX(e.clientX);
           dropFruit();
         }
+      }
+
+      window.addEventListener('pointerup', handlePointerRelease);
+      window.addEventListener('pointercancel', () => {
+        isAiming = false;
+        activePointerId = null;
       });
 
       // ==========================================
