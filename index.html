@@ -1482,29 +1482,10 @@
           draw3DFruit(aimX, jar.y - 30 + bobY, currentTier, 0, 1, 1, 1, false);
         }
 
-        // Clip fruits inside the jar's outer glass shape so zero pixels ever leak outside
+        // Clip fruits inside the jar's rounded glass silhouette
         const shakeX = jarShakeAnim > 0 ? Math.sin(jarShakeAnim * 65) * 9 : 0;
         ctx.save();
-        ctx.beginPath();
-        ctx.moveTo(jar.x + shakeX - 20, jar.y - 80);
-        ctx.lineTo(jar.x + shakeX + jar.w + 20, jar.y - 80);
-        ctx.lineTo(jar.x + shakeX + jar.w + 20, jar.y + JAR_CORNER_R);
-        ctx.arcTo(
-          jar.x + shakeX + jar.w - 2,
-          jar.y + jar.h - 2,
-          jar.x + shakeX + jar.w - JAR_CORNER_R,
-          jar.y + jar.h - 2,
-          JAR_CORNER_R
-        );
-        ctx.arcTo(
-          jar.x + shakeX + 2,
-          jar.y + jar.h - 2,
-          jar.x + shakeX + 2,
-          jar.y + jar.h - JAR_CORNER_R,
-          JAR_CORNER_R
-        );
-        ctx.lineTo(jar.x + shakeX - 20, jar.y + JAR_CORNER_R);
-        ctx.closePath();
+        drawRoundRect(jar.x + shakeX + 2, jar.y - 90, jar.w - 4, jar.h + 88, JAR_CORNER_R);
         ctx.clip();
 
         for (const f of fruits) {
